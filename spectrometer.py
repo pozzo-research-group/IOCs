@@ -1,0 +1,108 @@
+import oceandirect
+import matplotlib.pyplot as plt
+import time
+import numpy as np
+from oceandirect.od_logger import od_logger
+from oceandirect.OceanDirectAPI import OceanDirectAPI, OceanDirectError, FeatureID
+
+import logging
+
+logging.basicConfig(filename='spectromter.log',
+                             filemode='a',
+                             format='%(asctime)s - %(name)s - %(levelname)s\
+                                - %(message)s',
+                             level=logging.INFO)
+
+logger = logging.getLogger(name='SpectromterLog')
+
+
+class Spectrometer:
+
+    def __init__(self, ip):
+
+        self.ip = ip
+
+        self.od = OceanDirectAPI()
+        self.device_count = self.od.add_network_device(ipAddress=ip,
+                                                  deviceType="OceanHDX")
+        self.device_ids = self.od.get_device_ids()
+
+        (self.major, self.minor, self.point) = self.od.get_api_version_numbers()
+
+        logging.INFO("API Version: %d.%d.%d" % (self.major, self.minor, self.point))
+        logging.INFO("Total Devices: %d  \n" % self.device_count)
+
+        for ids in self.device_ids:
+            self.device = self.od.open_device(ids)
+            self.serialNumber = self.device.get_serial_number()
+            
+            logging.INFO("Device: %d" % ids)
+            logging.INFO("Serial Number: %s" % self.serialNumber)
+        
+        if self.device():
+            logging.INFO("Connected to the spectrometer")
+        else:
+            raise ConnectionError("Cannot connect to the spectromter")
+    
+
+    def set_integration_time(self, int_time):
+        '''
+        time: time in miliseconds
+        '''
+
+        int_time = time * 1000  # converting time in microseconds
+        self.device.set_integration_time(int_time)
+    
+
+    def get_integration_time(self):
+
+        int_time = self.device.get_integration_time()
+
+        if int_time:
+            logging.INFO(f"The integration time is {int_time}")
+        else:
+            logging.INFO("Integration time couldn't be acquired")
+    
+        return int_time
+    
+
+    def set_scans_average(self, average):
+
+        set_average = self.device.set_scans_to_average(average)
+
+        if set_average:
+            logging.INFO("Scan average set successfully")
+        else:
+            raise
+
+
+    def get_scans_average(self):
+
+        scan_average = self.device.get_scans_to_average()
+
+        return scan_average
+    
+
+    def get_dark_spectra(self):
+
+        self.device.Advanced.set_enable_lamp(False)
+
+        dark_intensity = self.device.get_formatted_spectra()[10:-10]
+        dark_wavelength = self.device.get_wavelenghts()[10:-10]
+
+        self.device.Advanced.set_enable_lamp(False)
+
+        return dark_wavelength, dark_intensity
+
+
+    def get_spectra(self):
+
+        self.device.Advanced.set_enable_lamp(True)
+
+        intensity = self.device.get_formatted_spectra()[10:-10]
+        wavelength = self.device.get_wavelengths()[10:-10]
+
+        self.device.Advanced.set_enable_lamp(False)
+
+        return wavelength, intensity
+    
