@@ -126,7 +126,7 @@ class SyringeGroup(PVGroup):
             motor_current_value = self.syringe_controller.gcode(f"M906 X{current} Y{current} Z{current}")
             if motor_current_value:
                 instance._value = current
-                instance.changed()
+                instance.write(current)
                 logger.info(f"Motor current set to: {current} mA")
             else:
                 logger.error(f"Motor current couldn't be set to {current} mA")
@@ -143,12 +143,42 @@ class SyringeGroup(PVGroup):
             acceleration_value = self.syringe_controller.gcode(f"M201 X{acceleration} Y{acceleration} Z{acceleration}")
             if acceleration_value:
                 instance._value = acceleration
-                instance.changed()
+                instance.write(acceleration)
                 logger.info(f"Motor acceleration set to: {acceleration} mm/s2")
             else:
                 logger.error(f"Motor acceleration couldn't be set to {acceleration} mm/s2")
         else:
             logger.error("Syringe controller could not be initialized")
 
+
+def parse_arguments():
+    
+    parser = argparse.ArgumentParser(description="Arguments for Spectrometer IOC")
+
+    parser.add_argument(
+        "--ip", 
+        help="Hostname or IP of the spectrometer", 
+        required=False, 
+        default='192.168.0.3',
+        type=str,
+    )
+
+    # print(parser.parse_known_args())
+    
+    args, remaining_args = parser.parse_known_args()
+
+    return args, remaining_args
     
 
+if __name__ == "__main__":
+    """ Primary command-line entry point """
+   
+    args, caproto_args = parse_arguments()
+
+    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Syringe: ',
+                                              desc='Syringe Pump IOC')
+    
+
+    ioc = SyringeGroup(prefix=ioc_options['prefix'], ip=args.ip)
+
+    run(ioc.pvdb, **run_options)

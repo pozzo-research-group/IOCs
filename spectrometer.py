@@ -1,5 +1,4 @@
 import oceandirect
-import matplotlib.pyplot as plt
 import time
 import numpy as np
 from oceandirect.od_logger import od_logger
@@ -18,29 +17,31 @@ logger = logging.getLogger(name='SpectromterLog')
 
 class Spectrometer:
 
-    def __init__(self, ip):
+    def __init__(self, ip='192.168.0.5'):
 
         self.ip = ip
-
         self.od = OceanDirectAPI()
-        self.device_count = self.od.add_network_device(ipAddress=ip,
+
+        self.device_count = self.od.add_network_device(ipAddress=self.ip,
                                                   deviceType="OceanHDX")
+    
         self.device_ids = self.od.get_device_ids()
 
         (self.major, self.minor, self.point) = self.od.get_api_version_numbers()
 
-        logging.INFO("API Version: %d.%d.%d" % (self.major, self.minor, self.point))
-        logging.INFO("Total Devices: %d  \n" % self.device_count)
+        logger.info("API Version: %d.%d.%d" % (self.major, self.minor, self.point))
+        logger.info("Total Devices: %d  \n" % self.device_count)
 
         for ids in self.device_ids:
             self.device = self.od.open_device(ids)
             self.serialNumber = self.device.get_serial_number()
             
-            logging.INFO("Device: %d" % ids)
-            logging.INFO("Serial Number: %s" % self.serialNumber)
+            logger.info("Device: %d" % ids)
+            logger.info("Serial Number: %s" % self.serialNumber)
         
-        if self.device():
-            logging.INFO("Connected to the spectrometer")
+        if self.device:
+            logger.info("Connected to the spectrometer")
+
         else:
             raise ConnectionError("Cannot connect to the spectromter")
     
@@ -49,21 +50,22 @@ class Spectrometer:
         '''
         time: time in miliseconds
         '''
-
-        int_time = time * 1000  # converting time in microseconds
+        int_time = int_time * 1000  # converting time in microseconds
+        logger.info(f'The integration time is {int_time}')
         self.device.set_integration_time(int_time)
+        logger.info(f'The device set integration time is {self.device.get_integration_time()}')
     
 
-    def get_integration_time(self):
+    def scan_integration_time(self):
 
         int_time = self.device.get_integration_time()
 
         if int_time:
-            logging.INFO(f"The integration time is {int_time}")
+            logger.info(f"The integration time is {int_time}")
         else:
-            logging.INFO("Integration time couldn't be acquired")
+            logger.info("Integration time couldn't be acquired")
     
-        return int_time
+        return np.divide(int_time, 1000)
     
 
     def set_scans_average(self, average):
@@ -71,7 +73,7 @@ class Spectrometer:
         set_average = self.device.set_scans_to_average(average)
 
         if set_average:
-            logging.INFO("Scan average set successfully")
+            logger.info("Scan average set successfully")
         else:
             raise
 
@@ -87,8 +89,8 @@ class Spectrometer:
 
         self.device.Advanced.set_enable_lamp(False)
 
-        dark_intensity = self.device.get_formatted_spectra()[10:-10]
-        dark_wavelength = self.device.get_wavelenghts()[10:-10]
+        dark_intensity = self.device.get_formatted_spectrum()[10:-10]
+        dark_wavelength = self.device.get_wavelengths()[10:-10]
 
         self.device.Advanced.set_enable_lamp(False)
 
@@ -99,10 +101,13 @@ class Spectrometer:
 
         self.device.Advanced.set_enable_lamp(True)
 
-        intensity = self.device.get_formatted_spectra()[10:-10]
+        intensity = self.device.get_formatted_spectrum()[10:-10]
         wavelength = self.device.get_wavelengths()[10:-10]
 
         self.device.Advanced.set_enable_lamp(False)
 
         return wavelength, intensity
     
+
+# if __name__ == "__main__":
+#     Spectrometer() 

@@ -46,15 +46,6 @@ class SpecGroup(PVGroup):
         doc="Reading Integration time",
     )
 
-    read_integration_time = pvproperty(
-        value=6,
-        dtype=int,
-        units="ms",
-        #precision=1,
-        read_only=False,
-        doc="Reading Integration time",
-    )
-
     scans_average = pvproperty(
         value=5,
         dtype=int,
@@ -151,23 +142,43 @@ class SpecGroup(PVGroup):
     @trigger_dark.putter
     async def trigger_dark(self, instance, value):
         if value == 1:
-            self.dark_intensity.value, self.dark_wavelength.value = Spectrometer.get_dark_spectra()
+            self.dark_intensity.value, self.dark_wavelength.value = self.spectrometer.get_dark_spectra()
 
         value = 0
         instance._value = value
         instance.changed()
-        logging.INFO('Dark Spectra taken and recorded')
-    
+        logger.info('Dark Spectra taken and recorded')
 
     @trigger_spectra.putter
     async def trigger_spectra(self, instance, value):
         if value == 1:
-            self.dark_intensity.value, self.dark_wavelength.value = Spectrometer.get_dark_spectra()
+            self.spectrum = self.spectrometer.get_spectra()
+        
+        await self.intensity.write(self.spectrum[0])
+        await self.wavelength.write(self.spectrum[1])
+        #print(self.spectrum)
 
         value = 0
         instance._value = value
-        instance.changed()
-        logging.INFO('Spectra taken and recorded')
+        instance.write(value)
+        logger.info('Spectra taken and recorded')
+    
+    @integration_time.putter
+    async def integration_time(self, instance, value):
+        int_time = value
+        time = self.spectrometer.set_integration_time(int_time)
+        instance._value = int_time
+        instance.write(int_time)
+        logger.info(f'Integration time changed to {int_time}')
+
+
+    @read_integration_time.scan(30)
+    async def read_integration_time(self, instance, async_lib):
+
+        int_time = self.spectrometer.scan_integration_time()
+        instance._value = int_time
+        await instance.write(int_time)
+        logger.info(f'Integration time is set to {int_time}')
 
     
 def parse_arguments():
@@ -196,7 +207,6 @@ if __name__ == "__main__":
 
     ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Spec: ',
                                               desc='Spectrometer IOC')
-    
 
     ioc = SpecGroup(prefix=ioc_options['prefix'], ip=args.ip)
 
