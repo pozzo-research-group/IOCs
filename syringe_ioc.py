@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+import logging
+from caproto.server import (
+    pvproperty,
+    PVGroup,
+    ioc_arg_parser,
+    run,
+    SubGroup,
+    template_arg_parser,
+)
+import asyncio
+import argparse
+from science_jubilee.Machine import Machine
+from typing import Optional
+# from caproto.server.autosave import AutosaveHelper, RotatingFileManager, autosaved
+import pathlib
+
+logging.basicConfig(filename='syringe_pump.log',
+                             filemode='a',
+                             format='%(asctime)s - %(name)s - %(levelname)s\
+                                - %(message)s',
+                             level=logging.INFO)
+
+logger = logging.getLogger(name='syringepumps')
+
+
+class SyringeGroup(PVGroup):
+    "group of PVs for a Spectrometer, controlled via ethernet"
+
+    
+    diameter = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="mm",
+        #precision=1,
+        read_only=False,
+        doc="Diameter of the syringe",
+    )
+
+    motor_current = pvproperty(
+        value=1600.0,
+        dtype=float,
+        units="mA",
+        #precision=1,
+        read_only=False,
+        doc="Setting motor current",
+    )
+
+    acceleration = pvproperty(
+        value=0.01,
+        dtype=int,
+        units="m/s2",
+        #precision=1,
+        read_only=False,
+        doc="Acceleration",
+    )
+
+    steps_ul = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="n/ul",
+        #precision=1,
+        read_only=False,
+        doc="Steps per microliter",
+    )
+
+    dispensed_volume = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
+    volume_fraction_s1 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="ratio",
+        #precision=1,
+        read_only=False,
+        doc="Ratio of ",
+    )
+
+    volume_fraction_s2 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="Reading instesity",
+    )
+
+    volume_fraction_s3 = pvproperty(
+        value=0,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="Reading instesity",
+    )
+
+    def __init__(self, prefix, ip, *args, **kwargs):
+        super().__init__(prefix=prefix, *args, **kwargs)
+        
+        self.syringe_controller  = 0
+
+        try:
+            syringe_controller = Machine(
+                address = ip, simulated=False
+            )
+            self.syringe_controller = syringe_controller
+            logger.info(f"Connected to {self.syringe_controller.gcode(cmd='M408')} at {ip}")
+
+        except Exception as e:
+            logger.error(f'Failed to initialize the syringe controller')
+            self.syringe_controller = None
+    
+
+    @motor_current.putter
+    async def motor_current(self, instance, value):
+
+        current = value
+
+        if self.syringe_controller:
+            motor_current_value = self.syringe_controller.gcode(f"M906 X{current} Y{current} Z{current}")
+            if motor_current_value:
+                instance._value = current
+                instance.changed()
+                logger.info(f"Motor current set to: {current} mA")
+            else:
+                logger.error(f"Motor current couldn't be set to {current} mA")
+        else:
+            logger.error("Syringe controller could not be initialized")
+
+
+    @acceleration.putter
+    async def acceleration(self, instance, value):
+
+        acceleration = value
+
+        if self.syringe_controller:
+            acceleration_value = self.syringe_controller.gcode(f"M201 X{acceleration} Y{acceleration} Z{acceleration}")
+            if acceleration_value:
+                instance._value = acceleration
+                instance.changed()
+                logger.info(f"Motor acceleration set to: {acceleration} mm/s2")
+            else:
+                logger.error(f"Motor acceleration couldn't be set to {acceleration} mm/s2")
+        else:
+            logger.error("Syringe controller could not be initialized")
+
+    
+
