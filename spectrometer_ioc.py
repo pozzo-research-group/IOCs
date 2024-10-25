@@ -65,31 +65,24 @@ class SpecGroup(PVGroup):
     )
 
     wavelength = pvproperty(
-        value=1.01,
-        dtype=float,
+        value=[0]*2048,
+        #dtype=float,
         units="nm",
         #precision=1,
         read_only=False,
+        max_length=2048,
         doc="Reading Wavelength",
     )
 
     intensity = pvproperty(
-        value=1.01,
-        dtype=float,
+        value=[0]*2048,
+        #dtype=float,
         units="nm",
         #precision=1,
         read_only=False,
+        max_length=2048,
         doc="Reading instesity",
     )
-
-    wavelength = pvproperty(
-            value=1.01,
-            dtype=float,
-            units="nm",
-            #precision=1,
-            read_only=False,
-            doc="Reading Wavelength",
-        )
 
     dark_intensity = pvproperty(
         value=1.01,
@@ -154,8 +147,8 @@ class SpecGroup(PVGroup):
         if value == 1:
             self.spectrum = self.spectrometer.get_spectra()
         
-        await self.intensity.write(self.spectrum[0])
-        await self.wavelength.write(self.spectrum[1])
+        await self.intensity.write(self.spectrum[1])
+        await self.wavelength.write(self.spectrum[0])
         #print(self.spectrum)
 
         value = 0
@@ -168,7 +161,7 @@ class SpecGroup(PVGroup):
         int_time = value
         time = self.spectrometer.set_integration_time(int_time)
         instance._value = int_time
-        instance.write(int_time)
+        await instance.write(int_time)
         logger.info(f'Integration time changed to {int_time}')
 
 
