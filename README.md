@@ -1,2 +1,2 @@
-# Temperature Controller
-This repository includes the circuit diagrams, bill of materials for temperature controller built using Novus Automation N1050 Temperature Controller and the EPICS IOC for it
+# Input-Output Controllers (IOCs)
+This repository includes the IOCs for Novus 1050N Temperature controller, Poseidon syringe pumps interfaced through Duet3 and Ocean Insight HDX spectrometer
