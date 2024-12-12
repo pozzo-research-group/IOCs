@@ -72,7 +72,8 @@ class Spectrometer:
 
         set_average = self.device.set_scans_to_average(average)
 
-        if set_average:
+        read_scan_average = self.device.get_scans_to_average()
+        if read_scan_average == average:
             logger.info("Scan average set successfully")
         else:
             raise

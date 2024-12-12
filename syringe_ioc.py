@@ -15,6 +15,7 @@ from typing import Optional
 from duetwebapi import DuetWebAPI
 # from caproto.server.autosave import AutosaveHelper, RotatingFileManager, autosaved
 import pathlib
+import numpy as np
 
 logging.basicConfig(filename='syringe_pump.log',
                              filemode='a',
@@ -50,7 +51,7 @@ class SyringeGroup(PVGroup):
     acceleration = pvproperty(
         value=0.01,
         dtype=float,
-        units="m/s2",
+        units="mm/s2",
         #precision=1,
         read_only=False,
         doc="Acceleration",
@@ -194,9 +195,11 @@ class SyringeGroup(PVGroup):
             y_dispense = self.dispensed_volume_s2.value
             z_dispense = self.dispensed_volume_s3.value
 
-            self.syringe_controller.send_code(f"G0 X{x_dispense} Y{y_dispense} Z{z_dispense}")
+            self.syringe_controller.send_code(f"G0 X-{x_dispense} Y-{y_dispense} Z-{z_dispense}")
             self.syringe_controller.send_code("G92 X0 Y0 Z0")
-
+    
+        elif instance.value == 0:
+            self.syringe_controller.send_code("M0")
 
     @dispensed_volume_s1.putter
     async def dispensed_volume_s1(self, instance, value):
@@ -219,7 +222,6 @@ class SyringeGroup(PVGroup):
         else:
             logger.info("Syringe # 3 is not initialized")
 
-
     @dispensed_volume_s3.putter
     async def dispensed_volume_s3(self, instance, value):
 
@@ -229,6 +231,35 @@ class SyringeGroup(PVGroup):
             logger.info(f"The volume dispensed from Syringe # 3 is {instance.value}")
         else:
             logger.info("Syringe # 3 is not initialized")
+
+    @diameter.putter
+    async def diameter(self, instance, value):
+        self.dia = value
+
+        self.area  = np.pi*np.power(np.divide(self.dia, 2), 2)
+
+        self.step_angle = 1.8
+        self.microstepping = 16
+        self.pitch = 0.8
+
+        self.steps_mm = (360/self.step_angle)*self.microstepping/self.pitch
+        logger.info(f'The steps_mm are {self.steps_mm}')
+        self.volume_mm = self.area/1000
+        self.volume_step = self.volume_mm/self.steps_mm
+
+        self.steps_ml = 1/self.volume_step
+        self.steps_ml = round(self.steps_ml)
+
+        logger.info(f'The steps_ml are {self.steps_ml}')
+
+        self.steps_ul = np.divide(self.steps_ml, 1)
+
+        if value:
+            instance.write(value)
+            logger.info(f"The diameter for pumps is set to {instance.value}")
+            self.syringe_controller.send_code(f'M92 X{self.steps_ul} Y{self.steps_ul} Z{self.steps_ul}')
+        else:
+            logger.info("The required steps couldn't be assingned to the syringe controller")
 
 
 def parse_arguments():

@@ -14,6 +14,7 @@ import argparse
 from typing import Optional
 # from caproto.server.autosave import AutosaveHelper, RotatingFileManager, autosaved
 import pathlib
+import numpy as np
 
 logging.basicConfig(filename='spectrometer_ioc.log',
                              filemode='a',
@@ -77,7 +78,7 @@ class SpecGroup(PVGroup):
     intensity = pvproperty(
         value=[0]*2048,
         #dtype=float,
-        units="nm",
+        units="counts",
         #precision=1,
         read_only=False,
         max_length=2048,
@@ -85,21 +86,48 @@ class SpecGroup(PVGroup):
     )
 
     dark_intensity = pvproperty(
-        value=1.01,
+        value=[0]*2048,
         dtype=float,
-        units="nm",
+        units="counts",
         #precision=1,
         read_only=False,
-        doc="dark instesity",
+        doc="dark intensity",
     )
 
     dark_wavelength = pvproperty(
-        value=1.01,
+        value=[0]*2048,
         dtype=float,
         units="nm",
         #precision=1,
         read_only=False,
-        doc="dark instesity",
+        doc="dark wavelength",
+    )
+
+    bg_intensity = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="counts",
+        #precision=1,
+        read_only=False,
+        doc="Background intensity",
+    )
+
+    bg_wavelength = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="Background wavelength",
+    )
+
+    dark_wavelength = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="dark intensity",
     )
 
     trigger_dark = pvproperty(
@@ -114,6 +142,31 @@ class SpecGroup(PVGroup):
         dtype=int,
         read_only=False,
         doc="Trigger to take Spectra",
+    )
+
+    trigger_bg = pvproperty(
+        value=0,
+        dtype=int,
+        read_only=False,
+        doc="Trigger to take background",
+    )
+
+    absorbance = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="a.u",
+        #precision=1,
+        read_only=False,
+        doc="Absorbance Value",
+    )
+
+    absorbance_wavelength = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="a.u",
+        #precision=1,
+        read_only=False,
+        doc="Wavelength for absorbance",
     )
 
     def __init__(self, prefix, ip, *args, **kwargs):
@@ -132,15 +185,20 @@ class SpecGroup(PVGroup):
             logger.error(f'Failed to initialize Spectrometer')
             self.spectrometer = None
 
+
     @trigger_dark.putter
     async def trigger_dark(self, instance, value):
         if value == 1:
-            self.dark_intensity.value, self.dark_wavelength.value = self.spectrometer.get_dark_spectra()
+            dark_spectra = self.spectrometer.get_dark_spectra()
+
+        await self.dark_intensity.write(dark_spectra[1])
+        await self.dark_wavelength.write(dark_spectra[0])
 
         value = 0
-        instance._value = value
-        instance.changed()
+        #instance._value = value
+        instance.write(value)
         logger.info('Dark Spectra taken and recorded')
+
 
     @trigger_spectra.putter
     async def trigger_spectra(self, instance, value):
@@ -149,18 +207,39 @@ class SpecGroup(PVGroup):
         
         await self.intensity.write(self.spectrum[1])
         await self.wavelength.write(self.spectrum[0])
+
+        absorbance_intensity = np.divide(np.subtract(self.spectrum[1], 0),
+                                         np.subtract(self.bg_intensity.value, 0))
+        
+        absorbance_intensity = np.multiply(np.log10(absorbance_intensity), -1)
+
+        await self.absorbance.write(absorbance_intensity)
+        await self.wavelength.write(self.spectrum[0])
+        #print(self.spectrum)
+        value = 0
+        # instance._value = value
+        instance.write(value)
+        logger.info('Spectra and Absorbance taken and recorded')
+
+    @trigger_bg.putter
+    async def trigger_bg(self, instance, value):
+        if value == 1:
+            self.spectrum = self.spectrometer.get_spectra()
+        
+        await self.bg_intensity.write(self.spectrum[1])
+        await self.bg_wavelength.write(self.spectrum[0])
         #print(self.spectrum)
 
         value = 0
-        instance._value = value
+        # instance._value = value
         instance.write(value)
         logger.info('Spectra taken and recorded')
-    
+
     @integration_time.putter
     async def integration_time(self, instance, value):
         int_time = value
         time = self.spectrometer.set_integration_time(int_time)
-        instance._value = int_time
+        # instance._value = int_time
         await instance.write(int_time)
         logger.info(f'Integration time changed to {int_time}')
 
@@ -169,9 +248,27 @@ class SpecGroup(PVGroup):
     async def read_integration_time(self, instance, async_lib):
 
         int_time = self.spectrometer.scan_integration_time()
-        instance._value = int_time
+        # instance._value = int_time
         await instance.write(int_time)
         logger.info(f'Integration time is set to {int_time}')
+
+    @scans_average.putter
+    async def scans_average(self, instance, value):
+        scan_number = value
+        average = self.spectrometer.set_scans_average(int(scan_number))
+        # instance._value = int_time
+        await instance.write(scan_number)
+        logger.info(f'Integration time changed to {scan_number}')
+
+
+    @scans_average_read.scan(30)
+    async def scans_average_read(self, instance, async_lib):
+
+        scans_average = self.spectrometer.get_scans_average()
+        # instance._value = int_time
+        await instance.write(scans_average)
+        logger.info(f'Integration time is set to {scans_average}')
+
 
     
 def parse_arguments():
