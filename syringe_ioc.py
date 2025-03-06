@@ -93,6 +93,24 @@ class SyringeGroup(PVGroup):
         doc="Dispensing volume",
     )
 
+    dispensed_volume_s4 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
+    dispensed_volume_s5 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
     volume_fraction_s1 = pvproperty(
         value=1.01,
         dtype=float,
@@ -127,6 +145,14 @@ class SyringeGroup(PVGroup):
         doc="Reading instesity",
     )
 
+    delay_time = pvproperty(
+        value=1,
+        units='s',
+        dtype=int,
+        read_only=False,
+        doc="Delay time between syringe dispensation",
+    )
+
     def __init__(self, prefix, ip, *args, **kwargs):
         super().__init__(prefix=prefix, *args, **kwargs)
         
@@ -149,7 +175,7 @@ class SyringeGroup(PVGroup):
         current = value
 
         if self.syringe_controller:
-            motor_current_value = self.syringe_controller.send_code(f"M906 X{current} Y{current} Z{current}")
+            motor_current_value = self.syringe_controller.send_code(f"M906 X{current} Y{current} Z{current} U{current} V{current}")
             if motor_current_value:
                 instance._value = current
                 instance.write(current)
@@ -166,7 +192,7 @@ class SyringeGroup(PVGroup):
         acceleration = value
 
         if self.syringe_controller:
-            acceleration_value = self.syringe_controller.send_code(f"M201 X{acceleration} Y{acceleration} Z{acceleration}")
+            acceleration_value = self.syringe_controller.send_code(f"M201 X{acceleration} Y{acceleration} Z{acceleration} U{acceleration} V{acceleration}")
             if acceleration_value:
                 instance._value = acceleration
                 instance.write(acceleration)
@@ -185,8 +211,7 @@ class SyringeGroup(PVGroup):
         else:
             logger.info("The value for syringe trigger cannot be set")
 
-
-    @trigger.scan(0.5)
+    @trigger.scan(1)
     async def trigger(self, instance, asyncio):
 
         if instance.value == 1:
@@ -194,12 +219,24 @@ class SyringeGroup(PVGroup):
             x_dispense = self.dispensed_volume_s1.value
             y_dispense = self.dispensed_volume_s2.value
             z_dispense = self.dispensed_volume_s3.value
+            u_dispense = self.dispensed_volume_s4.value
+            v_dispense = self.dispensed_volume_s5.value
 
-            self.syringe_controller.send_code(f"G0 X-{x_dispense} Y-{y_dispense} Z-{z_dispense}")
-            self.syringe_controller.send_code("G92 X0 Y0 Z0")
-    
+            self.syringe_controller.send_code(f"G0 X-{x_dispense} Y-{y_dispense} Z-{z_dispense} U-{u_dispense} V-{v_dispense}")
+            self.syringe_controller.send_code("G92 X0 Y0 Z0 U0 V0")
+            await asyncio.sleep(self.delay_time.value)
+
         elif instance.value == 0:
             self.syringe_controller.send_code("M0")
+
+    @delay_time.putter
+    async def delay_time(self, instance, value):
+
+        if value:
+            instance.write(value)
+            logger.info(f"The delay time changed to {instance.value}")
+        else:
+            logger.info(" The delay time could not be set")
 
     @dispensed_volume_s1.putter
     async def dispensed_volume_s1(self, instance, value):
@@ -232,6 +269,27 @@ class SyringeGroup(PVGroup):
         else:
             logger.info("Syringe # 3 is not initialized")
 
+    @dispensed_volume_s4.putter
+    async def dispensed_volume_s4(self, instance, value):
+
+        if value:
+            instance.write(value)
+            #await instance.changed()
+            logger.info(f"The volume dispensed from Syringe # 4 is {instance.value}")
+        else:
+            logger.info("Syringe # 4 is not initialized")
+
+    @dispensed_volume_s5.putter
+    async def dispensed_volume_s5(self, instance, value):
+
+        if value:
+            instance.write(value)
+            #await instance.changed()
+            logger.info(f"The volume dispensed from Syringe # 5 is {instance.value}")
+        else:
+            logger.info("Syringe # 5 is not initialized")
+    
+
     @diameter.putter
     async def diameter(self, instance, value):
         self.dia = value
@@ -257,7 +315,7 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             logger.info(f"The diameter for pumps is set to {instance.value}")
-            self.syringe_controller.send_code(f'M92 X{self.steps_ul} Y{self.steps_ul} Z{self.steps_ul}')
+            self.syringe_controller.send_code(f'M92 X{self.steps_ul} Y{self.steps_ul} Z{self.steps_ul} U{self.steps_ul} V{self.steps_ul}')
         else:
             logger.info("The required steps couldn't be assingned to the syringe controller")
 
@@ -286,7 +344,7 @@ if __name__ == "__main__":
    
     args, caproto_args = parse_arguments()
 
-    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Syringe: ',
+    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Syringe:',
                                               desc='Syringe Pump IOC')
     
 

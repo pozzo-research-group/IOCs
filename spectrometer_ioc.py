@@ -295,7 +295,7 @@ if __name__ == "__main__":
    
     args, caproto_args = parse_arguments()
 
-    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Spec: ',
+    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Spec:',
                                               desc='Spectrometer IOC')
 
     ioc = SpecGroup(prefix=ioc_options['prefix'], ip=args.ip)

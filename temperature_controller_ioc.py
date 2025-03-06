@@ -226,11 +226,11 @@ class TCPVGroup(PVGroup):
         controller = self.controllers.get('t1')
         #logger.debug(f'the values is {value}')
         if controller:
-            set_point_value = controller.set_temp(value)
+            set_point_value = controller.set_temp(value*10)
             if set_point_value:
-                instance._value = value
+                instance._value = set_point_value
                 instance.changed()
-                logger.info(f"T1 set to: {value} C")
+                logger.info(f"T1 set to: {set_point_value} C")
         else:
             logger.error("T1 controller could not be initialized")
     
@@ -239,14 +239,13 @@ class TCPVGroup(PVGroup):
     async def t2_setpoint(self, instance, value):
         controller = self.controllers.get('t2')
         if controller:
-            set_point_value = controller.set_temp(value)
-
+            set_point_value = controller.set_temp(value*10)
             if set_point_value:
-                instance._value = value
+                instance._value = set_point_value
                 instance.changed()
-                logger.info(f"T2 set to: {value} C")
+                logger.info(f"T2 set to: {set_point_value} C")
             else:
-                logger.error(f"T2 controller couldn't be set to {value}")
+                logger.error(f"T2 controller couldn't be set to {set_point_value}")
         
         else:
             logger.error("T2 controller could not be initialized")
@@ -255,14 +254,14 @@ class TCPVGroup(PVGroup):
     async def t3_setpoint(self, instance, value):
         controller = self.controllers.get('t3')
         if controller:
-            set_point_value = controller.set_temp(value)
+            set_point_value = controller.set_temp(value*10)
 
             if set_point_value:
-                instance._value = value
+                instance._value = set_point_value
                 instance.changed()
-                logger.info(f"T3 set to: {value} C")
+                logger.info(f"T3 set to: {set_point_value} C")
             else:
-                logger.error(f"T3 controller couldn't be set to {value}")
+                logger.error(f"T3 controller couldn't be set to {set_point_value}")
         
         else:
             logger.error("T3 controller could not be initialized")
