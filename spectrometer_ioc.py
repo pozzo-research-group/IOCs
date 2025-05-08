@@ -121,15 +121,6 @@ class SpecGroup(PVGroup):
         doc="Background wavelength",
     )
 
-    dark_wavelength = pvproperty(
-        value=[0]*2048,
-        dtype=float,
-        units="nm",
-        #precision=1,
-        read_only=False,
-        doc="dark intensity",
-    )
-
     trigger_dark = pvproperty(
         value=0,
         dtype=int,

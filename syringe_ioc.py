@@ -29,7 +29,23 @@ logger = logging.getLogger(name='syringepumps')
 class SyringeGroup(PVGroup):
     "group of PVs for a Spectrometer, controlled via ethernet"
 
-    
+    tubing_type = pvproperty(
+        value='PTFE',
+        dtype=str,
+        #precision=1,
+        read_only=False,
+        doc="Type of tubing used", 
+    )
+
+    tubing_inner_dia = pvproperty(
+        value=0.79,
+        dtype=float,
+        units=mm, 
+        #precision=1,
+        read_only=False,
+        doc="Diameter of the tubing used", 
+    )
+
     diameter = pvproperty(
         value=1.01,
         dtype=float,
@@ -229,6 +245,25 @@ class SyringeGroup(PVGroup):
         elif instance.value == 0:
             self.syringe_controller.send_code("M0")
 
+    @tubing_type.putter
+    async def tubing_type(self, instance, value):
+
+        if value:
+            instance.write(value)
+            logger.info(f"The tubing type has been changed to {instance.value}")
+        else:
+            logger.info(" The tubing type could not be set")
+
+    @tubing_inner_dia.putter
+    async def tubing_inner_dia(self, instance, value):
+
+        if value:
+            instance.write(value)
+            logger.info(f"The tubing diameter has been changed to {instance.value}")
+        else:
+            logger.info(" The tubing diameter could not be set")
+
+
     @delay_time.putter
     async def delay_time(self, instance, value):
 
@@ -237,6 +272,7 @@ class SyringeGroup(PVGroup):
             logger.info(f"The delay time changed to {instance.value}")
         else:
             logger.info(" The delay time could not be set")
+
 
     @dispensed_volume_s1.putter
     async def dispensed_volume_s1(self, instance, value):
