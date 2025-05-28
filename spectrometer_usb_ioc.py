@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+import logging
+from spectrometer_usb import Spectrometer_usb
+from caproto.server import (
+    pvproperty,
+    PVGroup,
+    ioc_arg_parser,
+    run,
+    SubGroup,
+    template_arg_parser,
+)
+import asyncio
+import argparse
+from typing import Optional
+# from caproto.server.autosave import AutosaveHelper, RotatingFileManager, autosaved
+import pathlib
+import numpy as np
+
+logging.basicConfig(filename='spectrometer_ioc.log',
+                             filemode='a',
+                             format='%(asctime)s - %(name)s - %(levelname)s\
+                                - %(message)s',
+                             level=logging.INFO)
+
+logger = logging.getLogger(name='IOClog')
+
+
+class SpecGroup(PVGroup):
+    "group of PVs for a Spectrometer, controlled via ethernet"
+
+    
+    integration_time = pvproperty(
+        value=6,
+        dtype=int,
+        units="ms",
+        #precision=1,
+        read_only=False,
+        doc="Setting Integration time",
+    )
+
+
+    wavelength = pvproperty(
+        value=[0]*2048,
+        #dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        max_length=2048,
+        doc="Reading Wavelength",
+    )
+
+    intensity = pvproperty(
+        value=[0]*2048,
+        #dtype=float,
+        units="counts",
+        #precision=1,
+        read_only=False,
+        max_length=2048,
+        doc="Reading instesity",
+    )
+
+    dark_intensity = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="counts",
+        #precision=1,
+        read_only=False,
+        doc="dark intensity",
+    )
+
+    dark_wavelength = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="dark wavelength",
+    )
+
+    bg_intensity = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="counts",
+        #precision=1,
+        read_only=False,
+        doc="Background intensity",
+    )
+
+    bg_wavelength = pvproperty(
+        value=[0]*2048,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="Background wavelength",
+    )
+
+    trigger_dark = pvproperty(
+        value=0,
+        dtype=int,
+        read_only=False, 
+        doc="Trigger for dark Intensity",
+    )
+
+    trigger_spectra = pvproperty(
+        value=0,
+        dtype=int,
+        read_only=False,
+        doc="Trigger to take Spectra",
+    )
+
+    trigger_bg = pvproperty(
+        value=0,
+        dtype=int,
+        read_only=False,
+        doc="Trigger to take background",
+    )
+
+
+    def __init__(self, prefix, serial_number, *args, **kwargs):
+        super().__init__(prefix=prefix, *args, **kwargs)
+        
+        self.spectrometer = 0
+
+        try:
+            spectrometer = Spectrometer_usb(
+                serial_number = serial_number
+            )
+            self.spectrometer = spectrometer
+            logger.info(f"Connected to {self.spectrometer.serialNumber}")
+
+        except Exception as e:
+            logger.error(f'Failed to initialize Spectrometer')
+            self.spectrometer = None
+
+
+    @trigger_dark.putter
+    async def trigger_dark(self, instance, value):
+        if value == 1:
+            dark_spectra = self.spectrometer.get_dark_spectra()
+
+        await self.dark_intensity.write(dark_spectra[1])
+        await self.dark_wavelength.write(dark_spectra[0])
+
+        value = 0
+        #instance._value = value
+        instance.write(value)
+        logger.info('Dark Spectra taken and recorded')
+
+
+    @trigger_spectra.putter
+    async def trigger_spectra(self, instance, value):
+        if value == 1:
+            self.spectrum = self.spectrometer.get_spectra()
+        
+        await self.intensity.write(self.spectrum[1])
+        await self.wavelength.write(self.spectrum[0])
+
+        #print(self.spectrum)
+        value = 0
+        # instance._value = value
+        instance.write(value)
+        logger.info('Spectra and Absorbance taken and recorded')
+
+    @trigger_bg.putter
+    async def trigger_bg(self, instance, value):
+        if value == 1:
+            self.spectrum = self.spectrometer.get_spectra()
+        
+        await self.bg_intensity.write(self.spectrum[1])
+        await self.bg_wavelength.write(self.spectrum[0])
+        #print(self.spectrum)
+
+        value = 0
+        # instance._value = value
+        instance.write(value)
+        logger.info('Spectra taken and recorded')
+
+    @integration_time.putter
+    async def integration_time(self, instance, value):
+        int_time = value
+        time = self.spectrometer.set_integration_time(int_time)
+        # instance._value = int_time
+        await instance.write(int_time)
+        logger.info(f'Integration time changed to {int_time}')
+
+    
+def parse_arguments():
+    
+    parser = argparse.ArgumentParser(description="Arguments for Spectrometer IOC")
+
+    parser.add_argument(
+        "--sn", 
+        help="Serial number of the spectrometer", 
+        required=False, 
+        default='USB2G50122',
+        type=str,
+    )
+
+    # print(parser.parse_known_args())
+    
+    args, remaining_args = parser.parse_known_args()
+
+    return args, remaining_args
+
+
+if __name__ == "__main__":
+    """ Primary command-line entry point """
+   
+    args, caproto_args = parse_arguments()
+
+    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Spec_usb:',
+                                              desc='Spectrometer USB IOC')
+
+    ioc = SpecGroup(prefix=ioc_options['prefix'], ip=args.ip)
+
+    run(ioc.pvdb, **run_options)
+
+
+
