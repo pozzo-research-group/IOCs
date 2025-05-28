@@ -30,7 +30,7 @@ class SyringeGroup(PVGroup):
     "group of PVs for a Spectrometer, controlled via ethernet"
 
     tubing_type = pvproperty(
-        value='PTFE',
+        value=b'PTFE',
         dtype=str,
         #precision=1,
         read_only=False,
@@ -40,7 +40,7 @@ class SyringeGroup(PVGroup):
     tubing_inner_dia = pvproperty(
         value=0.79,
         dtype=float,
-        units=mm, 
+        units="mm", 
         #precision=1,
         read_only=False,
         doc="Diameter of the tubing used", 

@@ -16,7 +16,7 @@ from typing import Optional
 import pathlib
 import numpy as np
 
-logging.basicConfig(filename='spectrometer_ioc.log',
+logging.basicConfig(filename='spectrometer_usb_ioc.log',
                              filemode='a',
                              format='%(asctime)s - %(name)s - %(levelname)s\
                                 - %(message)s',
@@ -32,7 +32,7 @@ class SpecGroup(PVGroup):
     integration_time = pvproperty(
         value=6,
         dtype=int,
-        units="ms",
+        units="us",
         #precision=1,
         read_only=False,
         doc="Setting Integration time",
@@ -116,7 +116,6 @@ class SpecGroup(PVGroup):
         doc="Trigger to take background",
     )
 
-
     def __init__(self, prefix, serial_number, *args, **kwargs):
         super().__init__(prefix=prefix, *args, **kwargs)
         
@@ -127,11 +126,13 @@ class SpecGroup(PVGroup):
                 serial_number = serial_number
             )
             self.spectrometer = spectrometer
-            logger.info(f"Connected to {self.spectrometer.serialNumber}")
+            
+            logger.info(f"Connected to {self.spectrometer.spec_usb.serial_number}")
 
         except Exception as e:
-            logger.error(f'Failed to initialize Spectrometer')
-            self.spectrometer = None
+            raise
+            # logger.error(f'Failed to initialize Spectrometer')
+            # self.spectrometer = None
 
 
     @trigger_dark.putter
@@ -181,7 +182,7 @@ class SpecGroup(PVGroup):
         int_time = value
         time = self.spectrometer.set_integration_time(int_time)
         # instance._value = int_time
-        await instance.write(int_time)
+        instance.write(int_time)
         logger.info(f'Integration time changed to {int_time}')
 
     
@@ -212,7 +213,7 @@ if __name__ == "__main__":
     ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Spec_usb:',
                                               desc='Spectrometer USB IOC')
 
-    ioc = SpecGroup(prefix=ioc_options['prefix'], ip=args.ip)
+    ioc = SpecGroup(prefix=ioc_options['prefix'], serial_number=args.sn)
 
     run(ioc.pvdb, **run_options)
 

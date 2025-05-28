@@ -15,9 +15,9 @@ logger = logging.getLogger(name='SpectrometerUSBLog')
 
 class Spectrometer_usb:
 
-    def __init__(self, serial_number='USB2G0122'):
+    def __init__(self, serial_number='USB2G50122'):
 
-        self.spec_usb = Spectrometer.from_serial_number('USB2G0122')
+        self.spec_usb = Spectrometer.from_serial_number(serial_number)
 
 
     def set_integration_time(self, int_time):
