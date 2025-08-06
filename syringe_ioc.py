@@ -342,7 +342,7 @@ class SyringeGroup(PVGroup):
         self.volume_step = self.volume_mm/self.steps_mm
 
         self.steps_ml = 1/self.volume_step
-        self.steps_ml = round(self.steps_ml)
+        self.steps_ml = round(self.steps_ml*1.25)
 
         logger.info(f'The steps_ml are {self.steps_ml}')
 
