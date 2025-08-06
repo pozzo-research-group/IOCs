@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+import logging
+from caproto.server import (
+    pvproperty,
+    PVGroup,
+    ioc_arg_parser,
+    run,
+    SubGroup,
+    template_arg_parser,
+)
+import asyncio
+import argparse
+#from science_jubilee.Machine import Machine
+from typing import Optional
+from duetwebapi import DuetWebAPI
+# from caproto.server.autosave import AutosaveHelper, RotatingFileManager, autosaved
+import pathlib
+import numpy as np
+import yaml
+
+logging.basicConfig(filename='syringe_pump.log',
+                             filemode='a',
+                             format='%(asctime)s - %(name)s - %(levelname)s\
+                                - %(message)s',
+                             level=logging.INFO)
+
+logger = logging.getLogger(name='syringepumps')
+
+
+class SyringeGroup(PVGroup):
+    "group of PVs for a Spectrometer, controlled via ethernet"
+
+    tubing_type = pvproperty(
+        value=b'PTFE',
+        dtype=str,
+        #precision=1,
+        read_only=False,
+        doc="Type of tubing used", 
+    )
+
+    tubing_inner_dia = pvproperty(
+        value=0.79,
+        dtype=float,
+        units="mm", 
+        #precision=1,
+        read_only=False,
+        doc="Diameter of the tubing used", 
+    )
+
+    diameter = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="mm",
+        #precision=1,
+        read_only=False,
+        doc="Diameter of the syringe",
+    )
+
+    motor_current = pvproperty(
+        value=1600.0,
+        dtype=float,
+        units="mA",
+        #precision=1,
+        read_only=False,
+        doc="Setting motor current",
+    )
+
+    acceleration = pvproperty(
+        value=0.01,
+        dtype=float,
+        units="mm/s2",
+        #precision=1,
+        read_only=False,
+        doc="Acceleration",
+    )
+
+    steps_ul = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="n/ul",
+        #precision=1,
+        read_only=False,
+        doc="Steps per microliter",
+    )
+
+    dispensed_volume_s1 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
+    dispensed_volume_s2 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
+    dispensed_volume_s3 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
+    dispensed_volume_s4 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
+    dispensed_volume_s5 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="uL",             # microliters
+        #precision=1,
+        read_only=False,
+        doc="Dispensing volume",
+    )
+
+    volume_fraction_s1 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="ratio",
+        #precision=1,
+        read_only=False,
+        doc="Ratio of ",
+    )
+
+    volume_fraction_s2 = pvproperty(
+        value=1.01,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="Reading instesity",
+    )
+
+    volume_fraction_s3 = pvproperty(
+        value=0,
+        dtype=float,
+        units="nm",
+        #precision=1,
+        read_only=False,
+        doc="Reading instesity",
+    )
+
+    trigger = pvproperty(
+        value=0,
+        #precision=1,
+        read_only=False,
+        doc="Reading instesity",
+    )
+
+    delay_time = pvproperty(
+        value=1,
+        units='s',
+        dtype=int,
+        read_only=False,
+        doc="Delay time between syringe dispensation",
+    )
+
+    def __init__(self, prefix, ip, *args, **kwargs):
+        super().__init__(prefix=prefix, *args, **kwargs)
+        
+        self.syringe_controller  = 0
+
+        try:
+            syringe_controller = DuetWebAPI(f'{ip}'
+            )
+            self.syringe_controller = syringe_controller
+            logger.info(f"Connected to {self.syringe_controller.send_code('M408')} at {ip}")
+
+        except Exception as e:
+            logger.error(f'Failed to initialize the syringe controller')
+            self.syringe_controller = None
+        
+        try:
+            with open('./syringe_config.yaml', 'r') as syringeconfig:
+                self.syringe_config =yaml.safe_load(syringeconfig)
+                print(self.syringe_config)
+        except Exception as e:
+            raise
+
+        try:
+            with open('./syringe_motor_config.yaml', 'r') as motorconfig:
+                self.motor_config = yaml.safe_load(motorconfig)
+                print(self.motor_config)
+        except Exception as E:
+            raise
+
+
+    @motor_current.putter
+    async def motor_current(self, instance, value):
+
+        current = value
+
+        if self.syringe_controller:
+            motor_current_value = self.syringe_controller.send_code(f"M906 X{current} Y{current} Z{current} U{current} V{current}")
+            if motor_current_value:
+                instance._value = current
+                instance.write(current)
+                logger.info(f"Motor current set to: {current} mA")
+            else:
+                logger.error(f"Motor current couldn't be set to {current} mA")
+        else:
+            logger.error("Syringe controller could not be initialized")
+
+
+    @acceleration.putter
+    async def acceleration(self, instance, value):
+
+        acceleration = value
+
+        if self.syringe_controller:
+            acceleration_value = self.syringe_controller.send_code(f"M201 X{acceleration} Y{acceleration} Z{acceleration} U{acceleration} V{acceleration}")
+            if acceleration_value:
+                instance._value = acceleration
+                instance.write(acceleration)
+                logger.info(f"Motor acceleration set to: {acceleration} mm/s2")
+            else:
+                logger.error(f"Motor acceleration couldn't be set to {acceleration} mm/s2")
+        else:
+            logger.error("Syringe controller could not be initialized")
+    
+    @trigger.putter
+    async def trigger(self, instance, value):
+        if value:
+            #instance._value = value
+            instance.write(value)
+            logger.info(f"Syringe trigger changed to {value}")
+        else:
+            logger.info("The value for syringe trigger cannot be set")
+
+    @trigger.scan(1)
+    async def trigger(self, instance, asyncio):
+
+        if instance.value == 1:
+
+            x_dispense = self.dispensed_volume_s1.value
+            y_dispense = self.dispensed_volume_s2.value
+            z_dispense = self.dispensed_volume_s3.value
+            u_dispense = self.dispensed_volume_s4.value
+            v_dispense = self.dispensed_volume_s5.value
+
+            self.syringe_controller.send_code(f"G0 X-1 Y-1 Z-1 U-1 V-1")
+            self.syringe_controller.send_code("G92 X0 Y0 Z0 U0 V0")
+            await asyncio.sleep(self.delay_time.value)
+
+        elif instance.value == 0:
+            self.syringe_controller.send_code("M0")
+
+    @tubing_type.putter
+    async def tubing_type(self, instance, value):
+
+        if value:
+            instance.write(value)
+            logger.info(f"The tubing type has been changed to {instance.value}")
+        else:
+            logger.info(" The tubing type could not be set")
+
+    @tubing_inner_dia.putter
+    async def tubing_inner_dia(self, instance, value):
+
+        if value:
+            instance.write(value)
+            logger.info(f"The tubing diameter has been changed to {instance.value}")
+        else:
+            logger.info(" The tubing diameter could not be set")
+
+
+    @delay_time.putter
+    async def delay_time(self, instance, value):
+
+        if value:
+            instance.write(value)
+            logger.info(f"The delay time changed to {instance.value}")
+        else:
+            logger.info(" The delay time could not be set")
+
+
+    @dispensed_volume_s1.putter
+    async def dispensed_volume_s1(self, instance, value):
+
+        if value:
+            instance.write(value)
+            #await instance.changed()
+            logger.info(f"The volume dispensed from Syringe # 1 is {instance.value}")
+        else:
+            logger.info("Syringe # 1 is not initialized")
+
+
+    @dispensed_volume_s2.putter
+    async def dispensed_volume_s2(self, instance, value):
+
+        if value:
+            instance.write(value)
+            #await instance.changed()
+            logger.info(f"The volume dispensed from Syringe # 2 is {instance.value}")
+        else:
+            logger.info("Syringe # 3 is not initialized")
+
+    @dispensed_volume_s3.putter
+    async def dispensed_volume_s3(self, instance, value):
+
+        if value:
+            instance.write(value)
+            #await instance.changed()
+            logger.info(f"The volume dispensed from Syringe # 3 is {instance.value}")
+        else:
+            logger.info("Syringe # 3 is not initialized")
+
+    @dispensed_volume_s4.putter
+    async def dispensed_volume_s4(self, instance, value):
+
+        if value:
+            instance.write(value)
+            #await instance.changed()
+            logger.info(f"The volume dispensed from Syringe # 4 is {instance.value}")
+        else:
+            logger.info("Syringe # 4 is not initialized")
+
+    @dispensed_volume_s5.putter
+    async def dispensed_volume_s5(self, instance, value):
+
+        if value:
+            instance.write(value)
+            #await instance.changed()
+            logger.info(f"The volume dispensed from Syringe # 5 is {instance.value}")
+        else:
+            logger.info("Syringe # 5 is not initialized")
+    
+    
+    @diameter.putter
+    async def diameter(self, instance, value):
+        self.dia = value
+
+        self.area  = np.pi*np.power(np.divide(self.dia, 2), 2)
+
+        self.step_angle = 1.8
+        self.microstepping = 16
+        self.pitch = 0.8
+
+        self.steps_mm = (360/self.step_angle)*self.microstepping/self.pitch
+        logger.info(f'The steps_mm are {self.steps_mm}')
+        self.volume_mm = self.area/1000
+        self.volume_step = self.volume_mm/self.steps_mm
+
+        self.steps_ml = 1/self.volume_step
+        self.steps_ml = round(self.steps_ml)
+
+        flow_rate = self.syringe_config['Reactor_volume']/self.syringe_config['Residence_time']
+        
+        total_volume = self.syringe_config['Precursor_Ratios']['X']
+        + self.syringe_config['Precursor_Ratios']['Y']
+        + self.syringe_config['Precursor_Ratios']['Z'] 
+        + self.syringe_config['Precursor_Ratios']['U'] 
+        + self.syringe_config['Precursor_Ratios']['V']
+
+        syringe_x_steps = self.syringe_config['Precursor_Ratios']['X']*flow_rate*self.syringe_config['num_residence']/1000
+        syringe_y_steps = self.syringe_config['Precursor_Ratios']['Y']*flow_rate*self.syringe_config['num_residence']/1000
+        syringe_z_steps = self.syringe_config['Precursor_Ratios']['Z']*flow_rate*self.syringe_config['num_residence']/1000
+        syringe_u_steps = self.syringe_config['Precursor_Ratios']['U']*flow_rate*self.syringe_config['num_residence']/1000
+        syringe_v_steps = self.syringe_config['Precursor_Ratios']['V']*flow_rate*self.syringe_config['num_residence']/1000
+
+        # logger.info(f'The steps_ml are {self.steps_ml}')
+
+        # self.steps_ul = np.divide(self.steps_ml, 1)
+
+        if value:
+            instance.write(value)
+            logger.info(f"The diameter for pumps is set to {instance.value}")
+            self.syringe_controller.send_code(f'M92 X{syringe_x_steps} Y{syringe_y_steps} Z{syringe_z_steps} U{syringe_u_steps} V{syringe_v_steps}')
+        else:
+            logger.info("The required steps couldn't be assingned to the syringe controller")
+
+
+def parse_arguments():
+    
+    parser = argparse.ArgumentParser(description="Arguments for Syringe IOC")
+
+    parser.add_argument(
+        "--ip", 
+        help="Hostname or IP of the spectrometer", 
+        required=False, 
+        default='192.168.0.3',
+        type=str,
+    )
+
+    # print(parser.parse_known_args())
+    
+    args, remaining_args = parser.parse_known_args()
+
+    return args, remaining_args
+    
+
+if __name__ == "__main__":
+    """ Primary command-line entry point """
+   
+    args, caproto_args = parse_arguments()
+
+    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Syringe:',
+                                              desc='Syringe Pump IOC')
+    
+
+    ioc = SyringeGroup(prefix=ioc_options['prefix'], ip=args.ip)
+
+    run(ioc.pvdb, **run_options)

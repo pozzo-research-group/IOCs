@@ -1,0 +1,6 @@
+Motor_properties:
+  - Steps_rev: 200
+  - microstepping: 16
+  - current: 1600
+  - acceleration: 0.01
+  - lead_screw_pitch: 0.8

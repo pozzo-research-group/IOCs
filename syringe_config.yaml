@@ -1,0 +1,18 @@
+Syringe_ID: 20.1
+
+Precursor_Ratios:
+  - X: 1
+  - Y: 1
+  - Z: 1
+  - U: 1
+  - V: 1
+
+Reactor_properties:
+  - Temperature_T1: 0
+  - Temperature_T2: 0
+  - Temperature_T3: 0
+
+Residence_time: 60
+
+Num_residence: 1
+
