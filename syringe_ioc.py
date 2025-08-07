@@ -227,7 +227,7 @@ class SyringeGroup(PVGroup):
         else:
             logger.info("The value for syringe trigger cannot be set")
 
-    @trigger.scan(1)
+    @trigger.scan(0.1)
     async def trigger(self, instance, asyncio):
 
         if instance.value == 1:
