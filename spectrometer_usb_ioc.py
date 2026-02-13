@@ -138,7 +138,7 @@ class SpecGroup(PVGroup):
     @trigger_dark.putter
     async def trigger_dark(self, instance, value):
         if value == 1:
-            dark_spectra = self.spectrometer.get_dark_spectra()
+            dark_spectra = self.spectrometer.get_spectra()
 
         await self.dark_intensity.write(dark_spectra[1])
         await self.dark_wavelength.write(dark_spectra[0])
@@ -212,7 +212,7 @@ if __name__ == "__main__":
 
     ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Spec_usb:',
                                               desc='Spectrometer USB IOC')
-
+    
     ioc = SpecGroup(prefix=ioc_options['prefix'], serial_number=args.sn)
 
     run(ioc.pvdb, **run_options)

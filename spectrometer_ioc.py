@@ -187,7 +187,7 @@ class SpecGroup(PVGroup):
 
         value = 0
         #instance._value = value
-        instance.write(value)
+        await instance.write(value)
         logger.info('Dark Spectra taken and recorded')
 
 
@@ -199,17 +199,19 @@ class SpecGroup(PVGroup):
         await self.intensity.write(self.spectrum[1])
         await self.wavelength.write(self.spectrum[0])
 
-        absorbance_intensity = np.divide(np.subtract(self.spectrum[1], 0),
-                                         np.subtract(self.bg_intensity.value, 0))
+        absorbance_intensity = np.divide(np.subtract(self.spectrum[1], self.dark_intensity.value),
+                                         np.subtract(self.bg_intensity.value, self.dark_intensity.value))
         
         absorbance_intensity = np.multiply(np.log10(absorbance_intensity), -1)
+        absorbance_intensity = np.nan_to_num(absorbance_intensity)
+        #print(absorbance_intensity)
 
         await self.absorbance.write(absorbance_intensity)
-        await self.wavelength.write(self.spectrum[0])
+        await self.absorbance_wavelength.write(self.spectrum[0])
         #print(self.spectrum)
         value = 0
         # instance._value = value
-        instance.write(value)
+        await instance.write(value)
         logger.info('Spectra and Absorbance taken and recorded')
 
     @trigger_bg.putter
@@ -223,7 +225,7 @@ class SpecGroup(PVGroup):
 
         value = 0
         # instance._value = value
-        instance.write(value)
+        await instance.write(value)
         logger.info('Spectra taken and recorded')
 
     @integration_time.putter

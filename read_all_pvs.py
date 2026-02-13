@@ -4,6 +4,7 @@ import uuid
 import yaml
 import numpy as np
 import h5py
+import datetime
 
 
 def read_temperature_controller_pvs():
@@ -118,7 +119,11 @@ def read_PL_pvs():
                   'PL_bg_intensity': np.array([bg_intensity._read_pv.value]),
                   'PL_wavelength': np.array([wavelength._read_pv.value]),
                   'PL_intensity': np.array([intensity._read_pv.value]),
+                  'DateTime': np.array([str(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))],
+                                       dtype=h5py.string_dtype(encoding="utf-8")),
     }
+
+    #print(str(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
 
     return all_PL_pvs
 
@@ -148,7 +153,7 @@ def capture_all_pvs(data_path):
     merged_dictionaries = {**temperature_controller, **syringe_controller,
                            **uv_vis, **pl}
     
-    generate_experiment_name = str(uuid.uuid4())
+    generate_experiment_name = 'AM'+str(datetime.date.today().strftime("%Y%m%d"))+str(uuid.uuid4())
 
     
     with h5py.File(data_path+generate_experiment_name+'.nxs', "w") as f:
