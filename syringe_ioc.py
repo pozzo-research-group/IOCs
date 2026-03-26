@@ -333,7 +333,7 @@ class SyringeGroup(PVGroup):
         self.area  = np.pi*np.power(np.divide(self.dia, 2), 2)
 
         self.step_angle = 1.8
-        self.microstepping = 256
+        self.microstepping = 32
         self.pitch = 0.8
 
         self.steps_mm = (360/self.step_angle)*self.microstepping/self.pitch
@@ -346,7 +346,7 @@ class SyringeGroup(PVGroup):
 
         logger.info(f'The steps_ml are {self.steps_ml}')
 
-        self.steps_ul = np.divide(self.steps_ml, 3.3)
+        self.steps_ul = np.divide(self.steps_ml, 3.378)
 
         self.steps_ul = round(self.steps_ul)
 
