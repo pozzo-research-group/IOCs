@@ -47,7 +47,7 @@ class SyringeGroup(PVGroup):
     )
 
     diameter = pvproperty(
-        value=1.01,
+        value=20.1,
         dtype=float,
         units="mm",
         #precision=1,
@@ -83,7 +83,7 @@ class SyringeGroup(PVGroup):
     )
 
     dispensed_volume_s1 = pvproperty(
-        value=1.01,
+        value=0.01,
         dtype=float,
         units="uL",             # microliters
         #precision=1,
@@ -92,7 +92,7 @@ class SyringeGroup(PVGroup):
     )
 
     dispensed_volume_s2 = pvproperty(
-        value=1.01,
+        value=0.01,
         dtype=float,
         units="uL",             # microliters
         #precision=1,
@@ -101,7 +101,7 @@ class SyringeGroup(PVGroup):
     )
 
     dispensed_volume_s3 = pvproperty(
-        value=1.01,
+        value=0.01,
         dtype=float,
         units="uL",             # microliters
         #precision=1,
@@ -110,7 +110,7 @@ class SyringeGroup(PVGroup):
     )
 
     dispensed_volume_s4 = pvproperty(
-        value=1.01,
+        value=0.01,
         dtype=float,
         units="uL",             # microliters
         #precision=1,
@@ -119,7 +119,7 @@ class SyringeGroup(PVGroup):
     )
 
     dispensed_volume_s5 = pvproperty(
-        value=1.01,
+        value=0.01,
         dtype=float,
         units="uL",             # microliters
         #precision=1,
@@ -280,6 +280,16 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             #await instance.changed()
+            c1 = 2.28139481
+            c2 = -0.21253642
+            c3 = 1.05759282
+
+            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s1.value)+c3
+            
+            steps = np.divide(self.steps_ul.value, adjustment_factor)
+
+            self.syringe_controller.send_code(f'M92 X{steps}')
+                                              
             logger.info(f"The volume dispensed from Syringe # 1 is {instance.value}")
         else:
             logger.info("Syringe # 1 is not initialized")
@@ -291,7 +301,19 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             #await instance.changed()
+
+            c1 = 2.28139481
+            c2 = -0.21253642
+            c3 = 1.05759282
+
+            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s2.value)+c3
+            
+            steps = np.divide(self.steps_ul.value, adjustment_factor)
+
+            self.syringe_controller.send_code(f'M92 Y{steps}')
+
             logger.info(f"The volume dispensed from Syringe # 2 is {instance.value}")
+            
         else:
             logger.info("Syringe # 3 is not initialized")
 
@@ -301,6 +323,17 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             #await instance.changed()
+
+            c1 = 2.28139481
+            c2 = -0.21253642
+            c3 = 1.05759282
+
+            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s3.value)+c3
+            
+            steps = np.divide(self.steps_ul.value, adjustment_factor)
+
+            self.syringe_controller.send_code(f'M92 Z{steps}')
+
             logger.info(f"The volume dispensed from Syringe # 3 is {instance.value}")
         else:
             logger.info("Syringe # 3 is not initialized")
@@ -311,6 +344,17 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             #await instance.changed()
+
+            c1 = 2.28139481
+            c2 = -0.21253642
+            c3 = 1.05759282
+
+            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s4.value)+c3
+            
+            steps = np.divide(self.steps_ul.value, adjustment_factor)
+
+            self.syringe_controller.send_code(f'M92 U{steps}')
+
             logger.info(f"The volume dispensed from Syringe # 4 is {instance.value}")
         else:
             logger.info("Syringe # 4 is not initialized")
@@ -321,6 +365,17 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             #await instance.changed()
+
+            c1 = 2.28139481
+            c2 = -0.21253642
+            c3 = 1.05759282
+
+            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s5.value)+c3
+            
+            steps = np.divide(self.steps_ul.value, adjustment_factor)
+
+            self.syringe_controller.send_code(f'M92 V{steps}')
+
             logger.info(f"The volume dispensed from Syringe # 5 is {instance.value}")
         else:
             logger.info("Syringe # 5 is not initialized")
@@ -338,7 +393,7 @@ class SyringeGroup(PVGroup):
 
         self.steps_mm = (360/self.step_angle)*self.microstepping/self.pitch
         logger.info(f'The steps_mm are {self.steps_mm}')
-        self.volume_mm = self.area/1000
+        self.volume_mm = self.area/1000.      #this takes care of the conversion from mm to micometer
         self.volume_step = self.volume_mm/self.steps_mm
 
         self.steps_ml = 1/self.volume_step
@@ -346,16 +401,16 @@ class SyringeGroup(PVGroup):
 
         logger.info(f'The steps_ml are {self.steps_ml}')
 
-        self.steps_ul = np.divide(self.steps_ml, 3.378)
+        self.steps_ul.write(np.divide(self.steps_ml, 1.0))
 
-        self.steps_ul = round(self.steps_ul)
+        # self.steps_ul = round(self.steps_ul)
 
         if value:
             instance.write(value)
             logger.info(f"The diameter for pumps is set to {instance.value}")
-            self.syringe_controller.send_code(f'M92 X{self.steps_ul} Y{self.steps_ul} Z{self.steps_ul} U{self.steps_ul} V{self.steps_ul}')
+        #    self.syringe_controller.send_code(f'M92 X{self.steps_ul} Y{self.steps_ul} Z{self.steps_ul} U{self.steps_ul} V{self.steps_ul}')
         else:
-            logger.info("The required steps couldn't be assingned to the syringe controller")
+            logger.info("The required diameter couldn't be assingned to the syringe controller")
 
 
 def parse_arguments():
