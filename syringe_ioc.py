@@ -169,6 +169,14 @@ class SyringeGroup(PVGroup):
         doc="Delay time between syringe dispensation",
     )
 
+    compile = pvproperty(
+        value=0,
+        #precision=1,
+        read_only=False,
+        doc="To set the steps before trigger",
+    )
+    
+
     def __init__(self, prefix, ip, *args, **kwargs):
         super().__init__(prefix=prefix, *args, **kwargs)
         
@@ -262,6 +270,45 @@ class SyringeGroup(PVGroup):
             logger.info(f"The tubing diameter has been changed to {instance.value}")
         else:
             logger.info(" The tubing diameter could not be set")
+    
+    @compile.putter
+    async def compile(self, instance, value):
+            
+            if instance.value == 1:
+        
+                c1 = 2.28139481
+                c2 = -0.21253642
+                c3 = 1.05759282
+
+                x_dispense = self.dispensed_volume_s1.value
+                adjustment_factor_x = c1*np.exp(c2*x_dispense)+c3
+                logger.info(f"The adjustment factor of x is set to {adjustment_factor_x}")
+                steps_x = round(np.divide(self.steps_ul.value, adjustment_factor_x))
+
+                y_dispense = self.dispensed_volume_s2.value
+                adjustment_factor_y = c1*np.exp(c2*y_dispense)+c3
+                logger.info(f"The adjustment factor of y is set to {adjustment_factor_y}")
+                steps_y = round(np.divide(self.steps_ul.value, adjustment_factor_y))
+
+                z_dispense = self.dispensed_volume_s3.value
+                adjustment_factor_z = c1*np.exp(c2*z_dispense)+c3
+                logger.info(f"The adjustment factor of z is set to {adjustment_factor_z}")
+                steps_z = round(np.divide(self.steps_ul.value, adjustment_factor_z))
+
+                u_dispense = self.dispensed_volume_s4.value
+                adjustment_factor_u = c1*np.exp(c2*u_dispense)+c3
+                logger.info(f"The adjustment factor of u is set to {adjustment_factor_u}")
+                steps_u = round(np.divide(self.steps_ul.value, adjustment_factor_u))
+
+                v_dispense = self.dispensed_volume_s5.value
+                adjustment_factor_v = c1*np.exp(c2*v_dispense)+c3
+                logger.info(f"The adjustment factor of v is set to {adjustment_factor_v}")
+                steps_v = round(np.divide(self.steps_ul.value, adjustment_factor_v))
+
+                self.syringe_controller.send_code(f'M92 X{steps_x} Y{steps_y} Z{steps_z} U{steps_u} V{steps_v}')
+            
+            elif instance.value == 0:
+                self.syringe_controller.send_code("M0")
 
 
     @delay_time.putter
@@ -280,15 +327,6 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             #await instance.changed()
-            c1 = 2.28139481
-            c2 = -0.21253642
-            c3 = 1.05759282
-
-            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s1.value)+c3
-            
-            steps = np.divide(self.steps_ul.value, adjustment_factor)
-
-            self.syringe_controller.send_code(f'M92 X{steps}')
                                               
             logger.info(f"The volume dispensed from Syringe # 1 is {instance.value}")
         else:
@@ -302,16 +340,6 @@ class SyringeGroup(PVGroup):
             instance.write(value)
             #await instance.changed()
 
-            c1 = 2.28139481
-            c2 = -0.21253642
-            c3 = 1.05759282
-
-            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s2.value)+c3
-            
-            steps = np.divide(self.steps_ul.value, adjustment_factor)
-
-            self.syringe_controller.send_code(f'M92 Y{steps}')
-
             logger.info(f"The volume dispensed from Syringe # 2 is {instance.value}")
             
         else:
@@ -324,16 +352,6 @@ class SyringeGroup(PVGroup):
             instance.write(value)
             #await instance.changed()
 
-            c1 = 2.28139481
-            c2 = -0.21253642
-            c3 = 1.05759282
-
-            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s3.value)+c3
-            
-            steps = np.divide(self.steps_ul.value, adjustment_factor)
-
-            self.syringe_controller.send_code(f'M92 Z{steps}')
-
             logger.info(f"The volume dispensed from Syringe # 3 is {instance.value}")
         else:
             logger.info("Syringe # 3 is not initialized")
@@ -345,15 +363,6 @@ class SyringeGroup(PVGroup):
             instance.write(value)
             #await instance.changed()
 
-            c1 = 2.28139481
-            c2 = -0.21253642
-            c3 = 1.05759282
-
-            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s4.value)+c3
-            
-            steps = np.divide(self.steps_ul.value, adjustment_factor)
-
-            self.syringe_controller.send_code(f'M92 U{steps}')
 
             logger.info(f"The volume dispensed from Syringe # 4 is {instance.value}")
         else:
@@ -365,16 +374,6 @@ class SyringeGroup(PVGroup):
         if value:
             instance.write(value)
             #await instance.changed()
-
-            c1 = 2.28139481
-            c2 = -0.21253642
-            c3 = 1.05759282
-
-            adjustment_factor = c1*np.exp(c2*self.dispensed_volume_s5.value)+c3
-            
-            steps = np.divide(self.steps_ul.value, adjustment_factor)
-
-            self.syringe_controller.send_code(f'M92 V{steps}')
 
             logger.info(f"The volume dispensed from Syringe # 5 is {instance.value}")
         else:
