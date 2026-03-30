@@ -53,8 +53,9 @@ def read_syringe_pvs():
     delay_time = EpicsSignal('Syringe:delay_time', name='delay_time')
     trigger_value = EpicsSignal('Syringe:trigger', name="run_mode")
 
+    tubing_type_string = np.bytes_(tubing_type._read_pv.value)
 
-    all_syringe_pvs = {'tubing_type': tubing_type._read_pv.value,
+    all_syringe_pvs = {'tubing_type': tubing_type_string,
                        'tubing_inner_dia': tubing_inner_dia._read_pv.value,
                        'syringe_dia': syringe_diameter._read_pv.value,
                        'motor_current': motor_current._read_pv.value,
