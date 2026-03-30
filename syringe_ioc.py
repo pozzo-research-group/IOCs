@@ -164,7 +164,7 @@ class SyringeGroup(PVGroup):
     delay_time = pvproperty(
         value=1,
         units='s',
-        dtype=int,
+        dtype=float,
         read_only=False,
         doc="Delay time between syringe dispensation",
     )
@@ -289,31 +289,34 @@ class SyringeGroup(PVGroup):
                 c3 = 1.05759282
 
                 x_dispense = self.dispensed_volume_s1.value
-                adjustment_factor_x = c1*np.exp(c2*x_dispense)+c3
+                adjustment_factor_x = c1*np.exp(c2*x_dispense*1000)+c3
                 logger.info(f"The adjustment factor of x is set to {adjustment_factor_x}")
                 steps_x = round(np.divide(self.steps_ul.value, adjustment_factor_x))
 
                 y_dispense = self.dispensed_volume_s2.value
-                adjustment_factor_y = c1*np.exp(c2*y_dispense)+c3
+                adjustment_factor_y = c1*np.exp(c2*y_dispense*1000)+c3
                 logger.info(f"The adjustment factor of y is set to {adjustment_factor_y}")
                 steps_y = round(np.divide(self.steps_ul.value, adjustment_factor_y))
 
                 z_dispense = self.dispensed_volume_s3.value
-                adjustment_factor_z = c1*np.exp(c2*z_dispense)+c3
+                adjustment_factor_z = c1*np.exp(c2*z_dispense*1000)+c3
                 logger.info(f"The adjustment factor of z is set to {adjustment_factor_z}")
                 steps_z = round(np.divide(self.steps_ul.value, adjustment_factor_z))
 
                 u_dispense = self.dispensed_volume_s4.value
-                adjustment_factor_u = c1*np.exp(c2*u_dispense)+c3
+                adjustment_factor_u = c1*np.exp(c2*u_dispense*1000)+c3
                 logger.info(f"The adjustment factor of u is set to {adjustment_factor_u}")
                 steps_u = round(np.divide(self.steps_ul.value, adjustment_factor_u))
 
                 v_dispense = self.dispensed_volume_s5.value
-                adjustment_factor_v = c1*np.exp(c2*v_dispense)+c3
+                adjustment_factor_v = c1*np.exp(c2*v_dispense*1000)+c3
                 logger.info(f"The adjustment factor of v is set to {adjustment_factor_v}")
                 steps_v = round(np.divide(self.steps_ul.value, adjustment_factor_v))
+                
+                logger.info("Sending the steps command")
 
                 self.syringe_controller.send_code(f'M92 X{steps_x} Y{steps_y} Z{steps_z} U{steps_u} V{steps_v}')
+                logger.info(self.syringe_controller.send_code('M92'))
             
             elif instance.value == 0:
                 self.syringe_controller.send_code("M0")
@@ -419,6 +422,8 @@ class SyringeGroup(PVGroup):
         logger.info(f'The steps_ml are {self.steps_ml}')
 
         await self.steps_ul.write(np.divide(self.steps_ml, 1.0))
+
+        logger.info(f'The steps_ml are {self.steps_ul.value}')
 
         # self.steps_ul = round(self.steps_ul)
 
