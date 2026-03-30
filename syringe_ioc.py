@@ -30,10 +30,10 @@ class SyringeGroup(PVGroup):
     "group of PVs for a Spectrometer, controlled via ethernet"
 
     tubing_type = pvproperty(
-        value=b'PTFE',
-        dtype=str,
+        value='PTFE',
+        string_encoding='utf-8',
         #precision=1,
-        read_only=False,
+        report_as_string=True,
         doc="Type of tubing used", 
     )
 
@@ -201,9 +201,10 @@ class SyringeGroup(PVGroup):
         if self.syringe_controller:
             motor_current_value = self.syringe_controller.send_code(f"M906 X{current} Y{current} Z{current} U{current} V{current}")
             if motor_current_value:
-                instance._value = current
-                instance.write(current)
+                #instance._value = current
+                #instance.write(current)
                 logger.info(f"Motor current set to: {current} mA")
+                return value
             else:
                 logger.error(f"Motor current couldn't be set to {current} mA")
         else:
@@ -218,9 +219,10 @@ class SyringeGroup(PVGroup):
         if self.syringe_controller:
             acceleration_value = self.syringe_controller.send_code(f"M201 X{acceleration} Y{acceleration} Z{acceleration} U{acceleration} V{acceleration}")
             if acceleration_value:
-                instance._value = acceleration
-                instance.write(acceleration)
+                #instance._value = acceleration
+                #instance.write(acceleration)
                 logger.info(f"Motor acceleration set to: {acceleration} mm/s2")
+                return acceleration
             else:
                 logger.error(f"Motor acceleration couldn't be set to {acceleration} mm/s2")
         else:
@@ -230,10 +232,12 @@ class SyringeGroup(PVGroup):
     async def trigger(self, instance, value):
         if value:
             #instance._value = value
-            instance.write(value)
+            #instance.write(value)
             logger.info(f"Syringe trigger changed to {value}")
         else:
             logger.info("The value for syringe trigger cannot be set")
+        
+        return value
 
     @trigger.scan(0.1)
     async def trigger(self, instance, asyncio):
@@ -261,15 +265,19 @@ class SyringeGroup(PVGroup):
             logger.info(f"The tubing type has been changed to {instance.value}")
         else:
             logger.info(" The tubing type could not be set")
+        
+        return value
 
     @tubing_inner_dia.putter
     async def tubing_inner_dia(self, instance, value):
 
         if value:
-            instance.write(value)
+            #instance.write(value)
             logger.info(f"The tubing diameter has been changed to {instance.value}")
         else:
             logger.info(" The tubing diameter could not be set")
+
+        return value
     
     @compile.putter
     async def compile(self, instance, value):
@@ -315,70 +323,80 @@ class SyringeGroup(PVGroup):
     async def delay_time(self, instance, value):
 
         if value:
-            instance.write(value)
+            #instance.write(value)
             logger.info(f"The delay time changed to {instance.value}")
         else:
             logger.info(" The delay time could not be set")
+        
+        return value
 
 
     @dispensed_volume_s1.putter
     async def dispensed_volume_s1(self, instance, value):
 
         if value:
-            instance.write(value)
+            # instance.write(value)
             #await instance.changed()
                                               
             logger.info(f"The volume dispensed from Syringe # 1 is {instance.value}")
         else:
             logger.info("Syringe # 1 is not initialized")
+        
+        return value
 
 
     @dispensed_volume_s2.putter
     async def dispensed_volume_s2(self, instance, value):
 
         if value:
-            instance.write(value)
+            # instance.write(value)
             #await instance.changed()
 
             logger.info(f"The volume dispensed from Syringe # 2 is {instance.value}")
             
         else:
             logger.info("Syringe # 3 is not initialized")
+        
+        return value
 
     @dispensed_volume_s3.putter
     async def dispensed_volume_s3(self, instance, value):
 
         if value:
-            instance.write(value)
+            #instance.write(value)
             #await instance.changed()
 
             logger.info(f"The volume dispensed from Syringe # 3 is {instance.value}")
         else:
             logger.info("Syringe # 3 is not initialized")
 
+        return value
+
     @dispensed_volume_s4.putter
     async def dispensed_volume_s4(self, instance, value):
 
         if value:
-            instance.write(value)
+            #instance.write(value)
             #await instance.changed()
 
 
             logger.info(f"The volume dispensed from Syringe # 4 is {instance.value}")
         else:
             logger.info("Syringe # 4 is not initialized")
+        
+        return value
 
     @dispensed_volume_s5.putter
     async def dispensed_volume_s5(self, instance, value):
 
         if value:
-            instance.write(value)
+            #instance.write(value)
             #await instance.changed()
-
             logger.info(f"The volume dispensed from Syringe # 5 is {instance.value}")
         else:
             logger.info("Syringe # 5 is not initialized")
-    
+        
+        return value
 
     @diameter.putter
     async def diameter(self, instance, value):
@@ -400,16 +418,17 @@ class SyringeGroup(PVGroup):
 
         logger.info(f'The steps_ml are {self.steps_ml}')
 
-        self.steps_ul.write(np.divide(self.steps_ml, 1.0))
+        await self.steps_ul.write(np.divide(self.steps_ml, 1.0))
 
         # self.steps_ul = round(self.steps_ul)
 
         if value:
-            instance.write(value)
             logger.info(f"The diameter for pumps is set to {instance.value}")
         #    self.syringe_controller.send_code(f'M92 X{self.steps_ul} Y{self.steps_ul} Z{self.steps_ul} U{self.steps_ul} V{self.steps_ul}')
         else:
             logger.info("The required diameter couldn't be assingned to the syringe controller")
+        
+        return value
 
 
 def parse_arguments():
