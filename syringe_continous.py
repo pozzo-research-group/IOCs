@@ -16,6 +16,7 @@ from duetwebapi import DuetWebAPI
 import pathlib
 import numpy as np
 import math
+import time
 
 logging.basicConfig(filename='syringe_pump.log',
                              filemode='a',
@@ -322,9 +323,23 @@ class SyringeGroup(PVGroup):
                 "M117 Pumping Complete"                     # Display message on Duet screen
             ]
 
-            logger.info(f"Starting pumps for {duration} seconds...")
+            logger.info(f"Starting pumps for {duration} minutes...")
             for line in gcode:
                 self.syringe_controller.send_code(line)
+            
+            
+            time.sleep(1) # Give the board a moment to register the command
+            while True:
+                status = self.syringe_controller.get_status()
+                # Check if the board is 'idle'. If it's 'busy' or 'processing', keep waiting.
+                state = status.get('state', {}).get('status', 'idle')
+                
+                if state == 'idle':
+                    logger.info("Pumping completed physically.")
+                    break
+                
+                # Optional: logger.info("Pumping in progress...")
+                time.sleep(5)
 
             #instance._value = value
             #instance.write(value)
