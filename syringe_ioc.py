@@ -16,6 +16,7 @@ from duetwebapi import DuetWebAPI
 # from caproto.server.autosave import AutosaveHelper, RotatingFileManager, autosaved
 import pathlib
 import numpy as np
+import time
 
 logging.basicConfig(filename='syringe_pump.log',
                              filemode='a',
@@ -316,6 +317,7 @@ class SyringeGroup(PVGroup):
                 logger.info("Sending the steps command")
 
                 self.syringe_controller.send_code(f'M92 X{steps_x} Y{steps_y} Z{steps_z} U{steps_u} V{steps_v}')
+                
                 logger.info(self.syringe_controller.send_code('M92'))
             
             elif instance.value == 0:

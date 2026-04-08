@@ -140,7 +140,7 @@ class SyringeGroup(PVGroup):
         doc="Number of Residence times",
     )
 
-    steps_mm = pvproperty(
+    steps_count = pvproperty(
         value=1.01,
         dtype=float,
         units="n/mm",
@@ -256,7 +256,7 @@ class SyringeGroup(PVGroup):
     
 
     @flow_rate_s5.putter
-    async def flow_rate_s3(self, instance, value):
+    async def flow_rate_s5(self, instance, value):
 
         if value:
             # instance.write(value)
@@ -279,7 +279,7 @@ class SyringeGroup(PVGroup):
 
 
     @n_residence_time.putter
-    async def residence_time(self, instance, value):
+    async def n_residence_time(self, instance, value):
 
         if value:
             return value
@@ -292,7 +292,7 @@ class SyringeGroup(PVGroup):
     async def run_pumps(self, instance, value):
         if value:
 
-            duration = self.residence_time*self.n_residence_time
+            duration = self.residence_time.value*self.n_residence_time.value
 
             area = math.pi*(self.diameter.value/2)**2
 
@@ -316,13 +316,13 @@ class SyringeGroup(PVGroup):
             gcode = [
                 "G90",                                      # Absolute positioning
                 "G92 U0 V0 W0 A0 B0",                       # Reset all pump positions to 0
-                f"G1 U{distances[0]:.4f} V{distances[1]:.4f} W{distances[2]:.4f} "
-                f"A{distances[3]:.4f} B{distances[4]:.4f} F{vector_speed:.4f}",
+                f"G1 U-{distances[0]:.4f} V-{distances[1]:.4f} W-{distances[2]:.4f} "
+                f"A-{distances[3]:.4f} B-{distances[4]:.4f} F{vector_speed:.4f}",
                 "M400",                                     # Wait for move to finish
                 "M117 Pumping Complete"                     # Display message on Duet screen
             ]
 
-            print(f"Starting pumps for {duration} seconds...")
+            logger.info(f"Starting pumps for {duration} seconds...")
             for line in gcode:
                 self.syringe_controller.send_code(line)
 
@@ -350,9 +350,9 @@ class SyringeGroup(PVGroup):
         
         self.syringe_controller.send_code(f'M92 U{self.steps_mm} V{self.steps_mm} W{self.steps_mm} A{self.steps_mm} B{self.steps_mm}')
 
-        logger.info(f'The steps_mm are {self.steps_ml}')
+        logger.info(f'The steps_mm are {self.steps_mm}')
 
-        await self.steps_mm.write(np.divide(self.steps_ml, 1.0))
+        await self.steps_count.write(np.divide(self.steps_mm, 1.0))
 
         if value:
             logger.info(f"The diameter for pumps is set to {instance.value}")
