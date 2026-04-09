@@ -73,7 +73,7 @@ class SyringeGroup(PVGroup):
         doc="Acceleration",
     )
 
-    flow_rate_s1 = pvproperty(
+    fraction_s1 = pvproperty(
         value=0.01,
         dtype=float,
         units="uL/s",             # microliters
@@ -82,7 +82,7 @@ class SyringeGroup(PVGroup):
         doc="Dispensing volume",
     )
 
-    flow_rate_s2 = pvproperty(
+    fraction_s2 = pvproperty(
         value=0.01,
         dtype=float,
         units="uL/s",             # microliters
@@ -91,7 +91,7 @@ class SyringeGroup(PVGroup):
         doc="Dispensing volume",
     )
 
-    flow_rate_s3 = pvproperty(
+    fraction_s3 = pvproperty(
         value=0.01,
         dtype=float,
         units="uL/s",             # microliters
@@ -100,7 +100,7 @@ class SyringeGroup(PVGroup):
         doc="Dispensing volume",
     )
 
-    flow_rate_s4 = pvproperty(
+    fraction_s4 = pvproperty(
         value=0.01,
         dtype=float,
         units="uL/s",             # microliters
@@ -109,7 +109,7 @@ class SyringeGroup(PVGroup):
         doc="Dispensing volume",
     )
 
-    flow_rate_s5 = pvproperty(
+    fraction_s5 = pvproperty(
         value=0.01,
         dtype=float,
         units="uL/s",             # microliters
@@ -134,7 +134,7 @@ class SyringeGroup(PVGroup):
     )
 
     n_residence_time = pvproperty(
-        value=0,
+        value=1,
         #precision=1,
         units="s",  
         read_only=False,
@@ -148,6 +148,23 @@ class SyringeGroup(PVGroup):
         #precision=1,
         read_only=False,
         doc="Steps per milimeter of linear motion",
+    )
+
+    reactor_volume = pvproperty(
+        value=642,
+        dtype=float,
+        units="µL",
+        #precision=1,
+        read_only=False,
+        doc="Volume of the reactor in microliters",
+    )
+
+    dilution_ratio = pvproperty(
+        value=0,
+        #precision=1,
+        units="s",  
+        read_only=False,
+        doc="Dilution ratio for syringe 4 and 5",
     )
 
 
@@ -173,7 +190,7 @@ class SyringeGroup(PVGroup):
         current = value
 
         if self.syringe_controller:
-            motor_current_value = self.syringe_controller.send_code(f"M906 X{current} Y{current} Z{current} U{current} V{current}")
+            motor_current_value = self.syringe_controller.send_code(f"M906 U{current} V{current} W{current} A{current} B{current}")
             if motor_current_value:
                 #instance._value = current
                 #instance.write(current)
@@ -191,7 +208,7 @@ class SyringeGroup(PVGroup):
         acceleration = value
 
         if self.syringe_controller:
-            acceleration_value = self.syringe_controller.send_code(f"M201 X{acceleration} Y{acceleration} Z{acceleration} U{acceleration} V{acceleration}")
+            acceleration_value = self.syringe_controller.send_code(f"M201 U{acceleration} V{acceleration} W{acceleration} A{acceleration} B{acceleration}")
             if acceleration_value:
                 #instance._value = acceleration
                 #instance.write(acceleration)
@@ -203,8 +220,8 @@ class SyringeGroup(PVGroup):
             logger.error("Syringe controller could not be initialized")
 
 
-    @flow_rate_s1.putter
-    async def flow_rate_s1(self, instance, value):
+    @fraction_s1.putter
+    async def fraction_s1(self, instance, value):
 
         if value:
             # instance.write(value)
@@ -216,8 +233,8 @@ class SyringeGroup(PVGroup):
         
         return value
 
-    @flow_rate_s2.putter
-    async def flow_rate_s2(self, instance, value):
+    @fraction_s2.putter
+    async def fraction_s2(self, instance, value):
 
         if value:
             # instance.write(value)
@@ -229,8 +246,8 @@ class SyringeGroup(PVGroup):
         
         return value
     
-    @flow_rate_s3.putter
-    async def flow_rate_s3(self, instance, value):
+    @fraction_s3.putter
+    async def fraction_s3(self, instance, value):
 
         if value:
             # instance.write(value)
@@ -242,8 +259,8 @@ class SyringeGroup(PVGroup):
         
         return value
     
-    @flow_rate_s4.putter
-    async def flow_rate_s4(self, instance, value):
+    @fraction_s4.putter
+    async def fraction_s4(self, instance, value):
 
         if value:
             # instance.write(value)
@@ -256,8 +273,8 @@ class SyringeGroup(PVGroup):
         return value
     
 
-    @flow_rate_s5.putter
-    async def flow_rate_s5(self, instance, value):
+    @fraction_s5.putter
+    async def fraction_s5(self, instance, value):
 
         if value:
             # instance.write(value)
@@ -293,55 +310,39 @@ class SyringeGroup(PVGroup):
     async def run_pumps(self, instance, value):
         if value:
 
-            duration = self.residence_time.value*self.n_residence_time.value
+            duration = self.residence_time.value
 
-            area = math.pi*(self.diameter.value/2)**2
+            n_residences = self.n_residence_time.value
+            ##rea = math.pi*(self.diameter.value/2)**2
 
-            total_vol_mm3 = 650 * 1000 * self.n_residence_time.value
+            total_vol_ml = np.divide(self.reactor_volume.value, 1000)
 
-            flow_distribution = [self.flow_rate_s1, self.flow_rate_s2, self.flow_rate_s3,
-                                 self.flow_rate_s4, self.flow_rate_s5]
+            flow_distribution = [self.fraction_s1.value, self.fraction_s2.value, self.fraction_s3.value]
             
             total_ratio = sum(flow_distribution)
 
-            # --- 2. Calculate distances for each extruder (mm) ---
-            # Formula: (Total Vol * Share) / Area
-            distances = [(total_vol_mm3 * (r / total_ratio)) / area if r > 0 else 0.0 for r in flow_distribution]
+            volume_individual_ml = [item*total_vol_ml/total_ratio for item in flow_distribution]
 
-            # --- 3. Calculate Vector Feedrate for Duet 3 ---
-            # Duet's F command for E-only moves = sqrt(sum of squares) / total time
-            vector_dist = math.sqrt(sum(d**2 for d in distances))
-            feedrate_f = vector_dist / duration_min # mm/min
+            volume_individual_ml.append(self.dilution_ratio*max(volume_individual_ml))
+            volume_individual_ml.append(self.dilution_ratio*max(volume_individual_ml))
 
-            # --- 4. Format the G-code string ---
-            e_string = ":".join([f"{d:.4f}" for d in distances])
-
-            gcode = [
-                "M82",                         # Absolute extrusion mode
-                "G92 E0:0:0:0:0",              # Reset all extruder positions to zero
-                f"G1 E{e_string} F{feedrate_f:.4f}" 
-            ]
+            sum_sq = sum(v**2 for v in volume_individual_ml)
+            vector_feedrate = math.sqrt(sum_sq) / duration
 
             logger.info(f"Starting pumps for {duration} minutes...")
+
+            gcode = [
+                "G90",                                      # Absolute positioning
+                "G92 U0 V0 W0 A0 B0",                       # Reset all pump positions to 0
+                f"G1 U{volume_individual_ml[0]:.4f} V{volume_individual_ml[1]:.4f} W{volume_individual_ml[2]:.4f} "
+                f"A{volume_individual_ml[3]:.4f} B{volume_individual_ml[4]:.4f} F{vector_feedrate:.4f}",
+                "M400",                                     # Wait for move to finish
+                "M117 Pumping Complete"                     # Display message on Duet screen
+            ]
+
             for line in gcode:
                 self.syringe_controller.send_code(line)
-            
-            
-            time.sleep(1) # Give the board a moment to register the command
-            while True:
-                status = self.syringe_controller.get_status()
-                # Check if the board is 'idle'. If it's 'busy' or 'processing', keep waiting.
-                state = status.get('state', {}).get('status', 'idle')
-                
-                if state == 'idle':
-                    logger.info("Pumping completed physically.")
-                    break
-                
-                # Optional: logger.info("Pumping in progress...")
-                time.sleep(5)
 
-            #instance._value = value
-            #instance.write(value)
             logger.info(f"Syringe trigger changed to {value}")
         else:
             logger.info("The value for syringe trigger cannot be set")
