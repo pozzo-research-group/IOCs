@@ -297,30 +297,29 @@ class SyringeGroup(PVGroup):
 
             area = math.pi*(self.diameter.value/2)**2
 
-            flow_rates_array = [self.flow_rate_s1.value, self.flow_rate_s2.value,
-                                self.flow_rate_s3.value, self.flow_rate_s4.value,
-                                self.flow_rate_s5.value]
+            total_vol_mm3 = 650 * 1000 * self.n_residence_time
+
+            flow_distribution = [self.flow_rate_s1, self.flow_rate_s2, self.flow_rate_s3,
+                                 self.flow_rate_s4, self.flow_rate_s5]
             
-            # 1. Convert Flow Rate (mL/min) to Linear Speed (mm/min)
-            # 1 mL = 1000 mm^3. Speed = Flow / Area
-            linear_speeds = [(rate * 1000) / area for rate in flow_rates_array]
-            
-            # 2. Calculate distances for the given residence time
-            distances = [speed * duration for speed in linear_speeds]
-            
-            # 3. Calculate the Vector Feedrate (F)
-            # In G-code, F = sqrt(sum of squares of all axis speeds)
-            vector_speed = math.sqrt(sum(s**2 for s in linear_speeds))
-            
-            # 4. Construct G-code
-            # G92 zeroes the axes; G1 moves them; M400 waits for completion
+            total_ratio = sum(flow_distribution)
+
+            # --- 2. Calculate distances for each extruder (mm) ---
+            # Formula: (Total Vol * Share) / Area
+            distances = [(total_vol_mm3 * (r / total_ratio)) / area if r > 0 else 0.0 for r in flow_distribution]
+
+            # --- 3. Calculate Vector Feedrate for Duet 3 ---
+            # Duet's F command for E-only moves = sqrt(sum of squares) / total time
+            vector_dist = math.sqrt(sum(d**2 for d in distances))
+            feedrate_f = vector_dist / duration_min # mm/min
+
+            # --- 4. Format the G-code string ---
+            e_string = ":".join([f"{d:.4f}" for d in distances])
+
             gcode = [
-                "G90",                                      # Absolute positioning
-                "G92 U0 V0 W0 A0 B0",                       # Reset all pump positions to 0
-                f"G1 U-{distances[0]:.4f} V-{distances[1]:.4f} W-{distances[2]:.4f} "
-                f"A-{distances[3]:.4f} B-{distances[4]:.4f} F{vector_speed:.4f}",
-                "M400",                                     # Wait for move to finish
-                "M117 Pumping Complete"                     # Display message on Duet screen
+                "M82",                         # Absolute extrusion mode
+                "G92 E0:0:0:0:0",              # Reset all extruder positions to zero
+                f"G1 E{e_string} F{feedrate_f:.4f}" 
             ]
 
             logger.info(f"Starting pumps for {duration} minutes...")
