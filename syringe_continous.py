@@ -297,7 +297,7 @@ class SyringeGroup(PVGroup):
 
             area = math.pi*(self.diameter.value/2)**2
 
-            total_vol_mm3 = 650 * 1000 * self.n_residence_time
+            total_vol_mm3 = 650 * 1000 * self.n_residence_time.value
 
             flow_distribution = [self.flow_rate_s1, self.flow_rate_s2, self.flow_rate_s3,
                                  self.flow_rate_s4, self.flow_rate_s5]
@@ -355,18 +355,28 @@ class SyringeGroup(PVGroup):
 
         self.area  = np.pi*np.power(np.divide(self.dia, 2), 2)
 
+        logger.info(f"The area of the syringe is {self.area}")
+
         self.step_angle = 1.8
-        self.microstepping = 32
+        self.microstepping = 16
         self.pitch = 0.8
 
         self.steps_mm = round((360/self.step_angle)*self.microstepping/self.pitch)
         logger.info(f'The steps_mm are {self.steps_mm}')
+
+        self.volume_mm = np.divide(self.area, 1000)
+
+        #self.volume_mm = np.divide(1, self.mL_mm)
+
+        logger.info(f"The volume dispensed per mm is {self.volume_mm}")
+
+        self.steps_ml = round(np.divide(self.steps_mm, self.volume_mm))
         
-        self.syringe_controller.send_code(f'M92 U{self.steps_mm} V{self.steps_mm} W{self.steps_mm} A{self.steps_mm} B{self.steps_mm}')
+        self.syringe_controller.send_code(f'M92 U{self.steps_ml} V{self.steps_ml} W{self.steps_ml} A{self.steps_ml} B{self.steps_ml}')
 
-        logger.info(f'The steps_mm are {self.steps_mm}')
+        logger.info(f'The steps_mm are {self.steps_ml}')
 
-        await self.steps_count.write(np.divide(self.steps_mm, 1.0))
+        await self.steps_count.write(np.divide(self.steps_ml, 1.0))
 
         if value:
             logger.info(f"The diameter for pumps is set to {instance.value}")
