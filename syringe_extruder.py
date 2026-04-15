@@ -190,7 +190,7 @@ class SyringeGroup(PVGroup):
         current = value
 
         if self.syringe_controller:
-            motor_current_value = self.syringe_controller.send_code(f"M906 U{current} V{current} W{current} A{current} B{current}")
+            motor_current_value = self.syringe_controller.send_code(f"M906 E{current}:{current}:{current}:{current}:{current}")
             if motor_current_value:
                 #instance._value = current
                 #instance.write(current)
@@ -315,7 +315,7 @@ class SyringeGroup(PVGroup):
             n_residences = self.n_residence_time.value
             ##rea = math.pi*(self.diameter.value/2)**2
 
-            total_vol_ml = np.divide(self.reactor_volume.value, 1000)
+            total_vol_ml = np.divide(self.reactor_volume.value, 1)
 
             flow_distribution = [self.fraction_s1.value, self.fraction_s2.value, self.fraction_s3.value,
                                  self.fraction_s4.value, self.fraction_s5.value]
@@ -325,14 +325,20 @@ class SyringeGroup(PVGroup):
             norm_ratios = [round(r / total_ratio, 4) for r in flow_distribution]
             ratio_string = ":".join(map(str, norm_ratios))
 
-            feedrate_ml_min = (self.reactor_volume / duration) * 60
+            feedrate_ml_min = (total_vol_ml / duration) * 60
 
-            logger.info(f"Starting pumps for {duration} minutes...")
+            logger.info(f"The feedrate is {feedrate_ml_min}")
+
+            logger.info(f"Starting pumps for {duration} seconds...")
+
+            logger.info(f"The total volume dispensed is {total_vol_ml}")
 
             gcode = [
+                "M200 D0",
                 f"M567 P0 E{ratio_string}",
+                "M566 E0",
                 "M83",
-                f"G1 E{total_vol_ml} F{feedrate_ml_min}",
+                f"G1 E-{total_vol_ml} F{feedrate_ml_min}",
                 "M400",                                     # Wait for move to finish
                 "M117 Pumping Complete"                     # Display message on Duet screen
             ]
@@ -356,7 +362,7 @@ class SyringeGroup(PVGroup):
         logger.info(f"The area of the syringe is {self.area}")
 
         self.step_angle = 1.8
-        self.microstepping = 16
+        self.microstepping = 32
         self.pitch = 0.8
 
         self.steps_mm = round((360/self.step_angle)*self.microstepping/self.pitch)
@@ -368,7 +374,8 @@ class SyringeGroup(PVGroup):
 
         logger.info(f"The volume dispensed per mm is {self.volume_mm}")
 
-        self.steps_ml = round(np.divide(self.steps_mm, self.volume_mm))
+        #also dividing by 1000 to convert the steps/ml into steps/ul
+        self.steps_ml = round(np.divide(np.divide(self.steps_mm, self.volume_mm), 1000), 3)
         
         self.syringe_controller.send_code(f'M92 E{self.steps_ml}:{self.steps_ml}:{self.steps_ml}:{self.steps_ml}:{self.steps_ml}')
 
