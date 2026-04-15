@@ -128,6 +128,7 @@ class SyringeGroup(PVGroup):
     residence_time = pvproperty(
         value=0,
         #precision=1,
+        dtype=int,
         units="s",  
         read_only=False,
         doc="Residence times",
@@ -343,8 +344,9 @@ class SyringeGroup(PVGroup):
                 "M117 Pumping Complete"                     # Display message on Duet screen
             ]
 
-            for line in gcode:
-                self.syringe_controller.send_code(line)
+            for i in range(n_residences):
+                for line in gcode:
+                    self.syringe_controller.send_code(line)
 
             logger.info(f"Syringe trigger changed to {value}")
         else:
