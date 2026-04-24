@@ -17,6 +17,7 @@ import pathlib
 import numpy as np
 import math
 import time
+import sys
 
 logging.basicConfig(filename='syringe_pump.log',
                              filemode='a',
@@ -173,7 +174,7 @@ class SyringeGroup(PVGroup):
         super().__init__(prefix=prefix, *args, **kwargs)
         
         self.syringe_controller  = 0
-
+        print(ip)
         try:
             syringe_controller = DuetWebAPI(f'{ip}'
             )
@@ -418,10 +419,17 @@ if __name__ == "__main__":
    
     args, caproto_args = parse_arguments()
 
-    ioc_options, run_options = ioc_arg_parser(argv=caproto_args, default_prefix='Syringe:',
+    IP = args.ip
+    print(IP)
+
+    # forcing sys.argv to only contain things caproto understands.
+    # This prevents ioc_arg_parser from "finding" --ip in the background.
+    
+    sys.argv = [sys.argv[0]] + caproto_args
+
+    ioc_options, run_options = ioc_arg_parser(default_prefix='Syringe:',
                                               desc='Syringe Pump IOC')
     
-
-    ioc = SyringeGroup(prefix=ioc_options['prefix'], ip=args.ip)
+    ioc = SyringeGroup(prefix=ioc_options['prefix'], ip=IP)
 
     run(ioc.pvdb, **run_options)
