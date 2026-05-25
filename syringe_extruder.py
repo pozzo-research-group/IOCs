@@ -339,15 +339,20 @@ class SyringeGroup(PVGroup):
                 "M200 D0",
                 f"M567 P0 E{ratio_string}",
                 "M566 E0",
-                "M83",
-                f"G1 E-{total_vol_ml} F{feedrate_ml_min}",
-                "M400",                                     # Wait for move to finish
-                "M117 Pumping Complete"                     # Display message on Duet screen
-            ]
-
+                "M83"]
+            
             for i in range(n_residences):
-                for line in gcode:
-                    self.syringe_controller.send_code(line)
+                gcode.append(f"G1 E-{total_vol_ml} F{feedrate_ml_min}")
+            #     f"G1 E-{total_vol_ml} F{feedrate_ml_min}",
+            #     "M400",                                     # Wait for move to finish
+            #     "M117 Pumping Complete"                     # Display message on Duet screen
+            # ]
+            gcode.append("M400")
+            gcode.append("M117 Pumping Complete")
+
+            #for i in range(n_residences):
+            for line in gcode:
+                self.syringe_controller.send_code(line)
 
             logger.info(f"Syringe trigger changed to {value}")
         else:
