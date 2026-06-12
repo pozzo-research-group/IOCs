@@ -167,7 +167,8 @@ class SpecGroup(PVGroup):
 
         try:
             spectrometer = Spectrometer(
-                ip = ip
+                ip = ip,
+                mode = 'Ethernet'
             )
             self.spectrometer = spectrometer
             logger.info(f"Connected to {self.spectrometer.device.get_serial_number()} at {ip}")

@@ -17,33 +17,58 @@ logger = logging.getLogger(name='SpectromterLog')
 
 class Spectrometer:
 
-    def __init__(self, ip='192.168.0.5'):
+    def __init__(self, ip='192.168.0.5', mode='Ethernet'):
 
-        self.ip = ip
-        self.od = OceanDirectAPI()
+        if mode == 'Ethernet':
+            self.ip = ip
+            self.od = OceanDirectAPI()
 
-        self.device_count = self.od.add_network_device(ipAddress=self.ip,
-                                                  deviceType="OceanHDX")
-    
-        self.device_ids = self.od.get_device_ids()
-
-        (self.major, self.minor, self.point) = self.od.get_api_version_numbers()
-
-        logger.info("API Version: %d.%d.%d" % (self.major, self.minor, self.point))
-        logger.info("Total Devices: %d  \n" % self.device_count)
-
-        for ids in self.device_ids:
-            self.device = self.od.open_device(ids)
-            self.serialNumber = self.device.get_serial_number()
-            
-            logger.info("Device: %d" % ids)
-            logger.info("Serial Number: %s" % self.serialNumber)
+            self.device_count = self.od.add_network_device(ipAddress=self.ip,
+                                                    deviceType="OceanHDX")
         
-        if self.device:
-            logger.info("Connected to the spectrometer")
+            self.device_ids = self.od.get_device_ids()
 
+            (self.major, self.minor, self.point) = self.od.get_api_version_numbers()
+
+            logger.info("API Version: %d.%d.%d" % (self.major, self.minor, self.point))
+            logger.info("Total Devices: %d  \n" % self.device_count)
+
+            for ids in self.device_ids:
+                self.device = self.od.open_device(ids)
+                self.serialNumber = self.device.get_serial_number()
+                
+                logger.info("Device: %d" % ids)
+                logger.info("Serial Number: %s" % self.serialNumber)
+            
+            if self.device:
+                logger.info("Connected to the spectrometer")
+
+            else:
+                raise ConnectionError("Cannot connect to the spectromter")
+        
         else:
-            raise ConnectionError("Cannot connect to the spectromter")
+            self.od = OceanDirectAPI()
+            self.device_count = self.od.find_usb_devices()
+            self.device_ids = self.od.get_device_ids()
+
+            self.device_count = len(self.device_ids)
+            (major, minor, point) = self.od.get_api_version_numbers()
+
+            print("API Version  : %d.%d.%d " % (major, minor, point))
+            print("Total Device : %d     \n" % self.device_count)
+
+            if self.device_count == 0:
+                print("No device found.")
+            else:
+                for id in self.device_ids:
+                    self.device       = self.od.open_device(id)
+            
+            if self.device:
+                logger.info("Connected to the spectrometer")
+
+            else:
+                raise ConnectionError("Cannot connect to the spectromter")
+                    # serialNumber = self.device.get_serial_number()
     
 
     def set_integration_time(self, int_time):
