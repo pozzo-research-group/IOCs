@@ -114,8 +114,8 @@ def read_PL_pvs():
     dark_wavelength = EpicsSignal('Spec_usb:dark_wavelength', name='dark_wavelength')
     dark_intensity = EpicsSignal('Spec_usb:dark_intensity', name='dark_intensity')
 
-    bg_wavelength = EpicsSignal('Spec_usb:bg_wavelength', name='bg_wavelength')
-    bg_intensity = EpicsSignal('Spec_usb:bg_intensity', name='bg_intensity')
+    #bg_wavelength = EpicsSignal('Spec_usb:bg_wavelength', name='bg_wavelength')
+    #bg_intensity = EpicsSignal('Spec_usb:bg_intensity', name='bg_intensity')
 
     wavelength = EpicsSignal('Spec_usb:wavelength', name='wavelength')
     intensity = EpicsSignal('Spec_usb:intensity', name='intensity')
@@ -123,8 +123,8 @@ def read_PL_pvs():
     all_PL_pvs = {'PL_integration_time': integration_time._read_pv.value,
                   'PL_dark_wavelength': np.array([dark_wavelength._read_pv.value]),
                   'PL_dark_intensity': np.array([dark_intensity._read_pv.value]),
-                  'PL_bg_wavelength': np.array([bg_wavelength._read_pv.value]),
-                  'PL_bg_intensity': np.array([bg_intensity._read_pv.value]),
+                  #'PL_bg_wavelength': np.array([bg_wavelength._read_pv.value]),
+                  #'PL_bg_intensity': np.array([bg_intensity._read_pv.value]),
                   'PL_wavelength': np.array([wavelength._read_pv.value]),
                   'PL_intensity': np.array([intensity._read_pv.value]),
                   'DateTime': np.array([str(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))],
