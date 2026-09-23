@@ -5,6 +5,8 @@ import yaml
 import numpy as np
 import h5py
 import datetime
+import argparse
+import time
 
 
 def read_temperature_controller_pvs():
@@ -38,11 +40,14 @@ def read_temperature_controller_pvs():
 def read_syringe_pvs():
 
     tubing_type = EpicsSignal('Syringe:tubing_type', name='tubing_type')
+    collection_well = EpicsSignal('Syringe:collection_well', name='collection_well')
+    collection_slot = EpicsSignal('Syringe:collection_slot', name='collection_slot')
     tubing_inner_dia = EpicsSignal('Syringe:tubing_inner_dia', name='tubing_inner_dia')
     syringe_diameter = EpicsSignal('Syringe:diameter', name="syringe_diameter")
     motor_current = EpicsSignal('Syringe:motor_current', name="motor_current")
     acceleration = EpicsSignal('Syringe:acceleration', name='acceleartion')
     steps_ul = EpicsSignal('Syringe:steps_count', name='steps_per_ul')
+    
 
     residence_time = EpicsSignal('Syringe:residence_time', name='residence_time')
     reactor_volume = EpicsSignal('Syringe:reactor_volume', name='reactor_volume')
@@ -58,6 +63,8 @@ def read_syringe_pvs():
     trigger_value = EpicsSignal('Syringe:run_pumps', name="run_mode")
 
     tubing_type_string = np.bytes_(tubing_type._read_pv.value)
+    collection_well = np.bytes_(collection_well._read_pv.value)
+    collection_slot = np.bytes_(collection_slot._read_pv.value)
 
     all_syringe_pvs = {'tubing_type': tubing_type_string,
                        'tubing_inner_dia': tubing_inner_dia._read_pv.value,
@@ -74,7 +81,9 @@ def read_syringe_pvs():
                        'residence_time': residence_time._read_pv.value,
                        'reactor_volume': reactor_volume._read_pv.value,
                        'n_residence_times': n_residence_time._read_pv.value,
-                       'trigger_vaule': trigger_value._read_pv.value,
+                       'trigger_value': trigger_value._read_pv.value,
+                       'collection_well': collection_well,
+                       'collection_slot': collection_slot,
     }
     
     return all_syringe_pvs
@@ -149,28 +158,86 @@ def write_dict(group, dictionary):
             group.create_dataset(key, data=np.array(val))
 
 
-def capture_all_pvs(data_path):
+def capture_all_pvs(file_path: str, file_name: str, iterations: int,
+                    delay_time: int):
     
-    data_path = data_path
+    data_path = file_path
 
-    temperature_controller = read_temperature_controller_pvs()
-    syringe_controller = read_syringe_pvs()
-    uv_vis = read_spectrometer_pvs()
-    pl = read_PL_pvs()
+    spec_trigger = EpicsSignal('Spec:trigger_spectra',
+                                       write_pv='Spec:trigger_spectra',
+                                       name='Spec_trigger')
+    spec_usb_trigger = EpicsSignal('Spec_usb:trigger_spectra',
+                                    write_pv='Spec_usb:trigger_spectra',
+                                    name='Spec_usb_trigger')
 
-    merged_dictionaries = {**temperature_controller, **syringe_controller,
-                           **uv_vis, **pl}
-    
-    generate_experiment_name = 'AM'+str(datetime.date.today().strftime("%Y%m%d"))+str(uuid.uuid4())
+    for id in range(iterations):
 
-    
-    with h5py.File(data_path+generate_experiment_name+'.nxs', "w") as f:
-    
-        write_dict(f, merged_dictionaries)
-    
+        print('Taking UV_Vis')
+        spec_trigger.put(1)
+        print('Taking PL')
+        spec_usb_trigger.put(1)
+
+        temperature_controller = read_temperature_controller_pvs()
+        syringe_controller = read_syringe_pvs()
+        uv_vis = read_spectrometer_pvs()
+        pl = read_PL_pvs()
+
+        merged_dictionaries = {**temperature_controller, **syringe_controller,
+                            **uv_vis, **pl}
+        
+        generate_experiment_name = 'AM'+str(datetime.date.today().strftime("%Y%m%d"))+file_name+str(id)
+
+        with h5py.File(data_path+generate_experiment_name+'.nxs', "w") as f:
+        
+            write_dict(f, merged_dictionaries)
+
+        time.sleep(delay_time)
+        
     return merged_dictionaries
 
 
+def main():
+
+    parser = argparse.ArgumentParser(description="Captures PV, UV-Vis, PL data")
+
+    parser.add_argument(
+        "-p",
+        "--file_path",
+        type=str,
+        help="path to output file",
+        required=True)
+
+    parser.add_argument(
+        "-f",
+        "--file_name",
+        type=str,
+        help="name of the output file",
+        required=True)
+
+    parser.add_argument(
+        "-i",
+        "--iterations",
+        type=int,
+        default = 1,
+        help="Number of measurements"
+    )
+
+    parser.add_argument(
+            "-dt",
+            "--delay_time",
+            type=int,
+            default = 0,
+            help="delay time between subsequent measurements"
+        )
+
+    args = parser.parse_args()
+
+    args_dict = vars(args)
+
+    capture_all_pvs(**args_dict)
+
+
 if __name__ == "__main__":
-    
-    capture_all_pvs('./')
+
+    main()
+    #capture_all_pvs('./')

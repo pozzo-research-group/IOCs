@@ -169,6 +169,20 @@ class SyringeGroup(PVGroup):
         doc="Dilution ratio for syringe 4 and 5",
     )
 
+    collection_well = pvproperty(
+        value='A1',
+        string_encoding='utf-8',
+        #precision=1,
+        report_as_string=True,
+        doc="Well for sample collection", 
+    )
+
+    collection_slot = pvproperty(
+            value=1,
+            dtype=int,
+            #precision=1,
+            doc="Slot for sample collection", 
+        )
 
     def __init__(self, prefix, ip, *args, **kwargs):
         super().__init__(prefix=prefix, *args, **kwargs)
