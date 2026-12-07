@@ -15,6 +15,9 @@ from typing import Optional
 # from caproto.server.autosave import AutosaveHelper, RotatingFileManager, autosaved
 import pathlib
 import numpy as np
+import os
+
+os.environ['CAPROTO_DEFAULT_TIMEOUT'] = '10.0'
 
 logging.basicConfig(filename='spectrometer_ioc.log',
                              filemode='a',

@@ -7,7 +7,11 @@ import h5py
 import datetime
 import argparse
 import time
+import os
 
+os.environ['CAPROTO_DEFAULT_TIMEOUT'] = '10.0'
+
+EpicsSignal.set_defaults(connection_timeout = 10)
 
 def read_temperature_controller_pvs():
     
@@ -128,8 +132,10 @@ def read_PL_pvs():
 
     wavelength = EpicsSignal('Spec_usb:wavelength', name='wavelength')
     intensity = EpicsSignal('Spec_usb:intensity', name='intensity')
+
+    integration_time_PL = integration_time.get(timeout=100)
     
-    all_PL_pvs = {'PL_integration_time': integration_time._read_pv.value,
+    all_PL_pvs = {'PL_integration_time': integration_time_PL,
                   'PL_dark_wavelength': np.array([dark_wavelength._read_pv.value]),
                   'PL_dark_intensity': np.array([dark_intensity._read_pv.value]),
                   #'PL_bg_wavelength': np.array([bg_wavelength._read_pv.value]),
@@ -172,10 +178,13 @@ def capture_all_pvs(file_path: str, file_name: str, iterations: int,
 
     for id in range(iterations):
 
-        print('Taking UV_Vis')
-        spec_trigger.put(1)
-        print('Taking PL')
-        spec_usb_trigger.put(1)
+        try:
+            print('Taking UV_Vis')
+            spec_trigger.put(1)
+            print('Taking PL')
+            spec_usb_trigger.put(1)
+        except Exception as E:
+            pass
 
         temperature_controller = read_temperature_controller_pvs()
         syringe_controller = read_syringe_pvs()
@@ -191,7 +200,7 @@ def capture_all_pvs(file_path: str, file_name: str, iterations: int,
         
             write_dict(f, merged_dictionaries)
 
-        time.sleep(delay_time)
+        time.sleep(5)
         
     return merged_dictionaries
 

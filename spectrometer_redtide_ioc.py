@@ -194,7 +194,7 @@ def parse_arguments():
         "--sn", 
         help="Serial number of the spectrometer", 
         required=False, 
-        default='USB2G50122',
+        default='HDX01956',
         type=str,
     )
 
