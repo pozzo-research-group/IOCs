@@ -2,6 +2,7 @@
 import argparse
 import logging
 import numpy as np
+import sys
 from caproto.server import (
     PVGroup,
     ioc_arg_parser,
