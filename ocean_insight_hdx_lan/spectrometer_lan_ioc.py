@@ -265,15 +265,16 @@ def parse_arguments():
         default=DEFAULT_PORT,
         type=int,
     )
-    args, remaining_args = parser.parse_known_args()
-    return args, remaining_args
+    # Parse only our custom flags; everything else goes to caproto
+    args, remaining_args = parser.parse_known_args(sys.argv[1:])
+    return args, [sys.argv[0]] + remaining_args
 
 
 if __name__ == "__main__":
     args, caproto_args = parse_arguments()
 
     ioc_options, run_options = ioc_arg_parser(
-        argv=caproto_args,      # Must be caproto_args so caproto doesn't see --ip
+        argv=caproto_args,
         default_prefix="Spec:",
         desc="Spectrometer IOC",
     )
