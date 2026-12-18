@@ -13,10 +13,12 @@ PROTOCOL_VERSION = 0x0000   # Wire bytes: 00 00
 # OBP Message Types (HDX Ethernet)
 
 # OBP Message Types (HDX Ethernet)
-MSG_GET_WAVELENGTH_COEFFS = 0x00180100
+MSG_GET_WAVELENGTH_COEFF_COUNT = 0x00180100
+MSG_GET_WAVELENGTH_COEFF = 0x00180101
 MSG_GET_INTEGRATION_TIME = 0x00110000
 MSG_SET_INTEGRATION_TIME = 0x00110010
 MSG_GET_SPECTRUM_WITH_META = 0x00100980
+
 
 
 def build_obp_packet(
@@ -132,16 +134,23 @@ class OceanHDXEthernetDriver:
 
 
     def _read_wavelengths(self) -> np.ndarray:
-        """Read polynomial calibration coefficients or fallback to 2068-pixel index."""
-        try:
-            payload = self._transact(build_obp_packet(MSG_GET_WAVELENGTH_COEFFS))
-            if len(payload) >= 16:
-                c0, c1, c2, c3 = struct.unpack("<4f", payload[:16])
-                pixels = np.arange(2068, dtype=np.float64)
-                return c0 + c1 * pixels + c2 * pixels**2 + c3 * pixels**3
-        except Exception:
-            pass
-        return np.arange(2068, dtype=np.float64)
+        """Read polynomial wavelength calibration coefficients from HDX."""
+        raw_count = self._transact(build_obp_packet(MSG_GET_WAVELENGTH_COEFF_COUNT))
+        n_coeffs = struct.unpack("<B", raw_count[:1])[0]
+
+        coeffs = []
+        for i in range(n_coeffs):
+            pkt = build_obp_packet(
+                MSG_GET_WAVELENGTH_COEFF, struct.pack("<B", i), immediate=1
+            )
+            raw = self._transact(pkt)
+            coeffs.append(struct.unpack("<f", raw[:4])[0])
+
+        pixels = np.arange(2068, dtype=np.float64)
+        wavelengths = np.zeros_like(pixels)
+        for power, c in enumerate(coeffs):
+            wavelengths += c * (pixels ** power)
+        return wavelengths
 
     def acquire_spectrum(self) -> np.ndarray:
         """Send exact GET_SPECTRUM_WITH_META request and parse 2068 uint16 pixels."""
