@@ -251,7 +251,7 @@ class SpecGroup(PVGroup):
 
 
 def parse_arguments():
-    parser = argparse.ArgumentParser(description="Arguments for Spectrometer IOC")
+    parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument(
         "--ip",
         help="Hostname or IP of the spectrometer",
@@ -266,9 +266,8 @@ def parse_arguments():
         default=DEFAULT_PORT,
         type=int,
     )
-    # Parse only our custom flags; everything else goes to caproto
     args, remaining_args = parser.parse_known_args(sys.argv[1:])
-    return args, [sys.argv[0]] + remaining_args
+    return args, remaining_args
 
 
 if __name__ == "__main__":
