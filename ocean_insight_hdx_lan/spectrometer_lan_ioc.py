@@ -273,8 +273,10 @@ def parse_arguments():
 if __name__ == "__main__":
     args, caproto_args = parse_arguments()
 
+    # Replace sys.argv so caproto never sees --ip / --port, even when caproto_args is empty
+    sys.argv = [sys.argv[0]] + caproto_args
+
     ioc_options, run_options = ioc_arg_parser(
-        argv=caproto_args,
         default_prefix="Spec:",
         desc="Spectrometer IOC",
     )
