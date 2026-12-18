@@ -1,0 +1,323 @@
+{
+    "ordering": [
+        [
+            "A1",
+            "B1",
+            "C1",
+            "D1"
+        ],
+        [
+            "A2",
+            "B2",
+            "C2",
+            "D2"
+        ],
+        [
+            "A3",
+            "B3",
+            "C3",
+            "D3"
+        ],
+        [
+            "A4",
+            "B4",
+            "C4",
+            "D4"
+        ],
+        [
+            "A5",
+            "B5",
+            "C5",
+            "D5"
+        ],
+        [
+            "A6",
+            "B6",
+            "C6",
+            "D6"
+        ]
+    ],
+    "brand": {
+        "brand": "Pozzo_group",
+        "brandId": []
+    },
+    "metadata": {
+        "displayName": "Pozzo_group 24 Well Plate 7000 µL",
+        "displayCategory": "wellPlate",
+        "displayVolumeUnits": "µL",
+        "tags": []
+    },
+    "dimensions": {
+        "xDimension": 127.76,
+        "yDimension": 85.5,
+        "zDimension": 64.93
+    },
+    "wells": {
+        "A1": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 10,
+            "y": 75.5,
+            "z": 44.93
+        },
+        "B1": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 10,
+            "y": 54.2,
+            "z": 44.93
+        },
+        "C1": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 10,
+            "y": 32.9,
+            "z": 44.93
+        },
+        "D1": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 10,
+            "y": 11.6,
+            "z": 44.93
+        },
+        "A2": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 31.3,
+            "y": 75.5,
+            "z": 44.93
+        },
+        "B2": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 31.3,
+            "y": 54.2,
+            "z": 44.93
+        },
+        "C2": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 31.3,
+            "y": 32.9,
+            "z": 44.93
+        },
+        "D2": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 31.3,
+            "y": 11.6,
+            "z": 44.93
+        },
+        "A3": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 52.6,
+            "y": 75.5,
+            "z": 44.93
+        },
+        "B3": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 52.6,
+            "y": 54.2,
+            "z": 44.93
+        },
+        "C3": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 52.6,
+            "y": 32.9,
+            "z": 44.93
+        },
+        "D3": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 52.6,
+            "y": 11.6,
+            "z": 44.93
+        },
+        "A4": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 73.9,
+            "y": 75.5,
+            "z": 44.93
+        },
+        "B4": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 73.9,
+            "y": 54.2,
+            "z": 44.93
+        },
+        "C4": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 73.9,
+            "y": 32.9,
+            "z": 44.93
+        },
+        "D4": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 73.9,
+            "y": 11.6,
+            "z": 44.93
+        },
+        "A5": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 95.2,
+            "y": 75.5,
+            "z": 44.93
+        },
+        "B5": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 95.2,
+            "y": 54.2,
+            "z": 44.93
+        },
+        "C5": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 95.2,
+            "y": 32.9,
+            "z": 44.93
+        },
+        "D5": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 95.2,
+            "y": 11.6,
+            "z": 44.93
+        },
+        "A6": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 116.5,
+            "y": 75.5,
+            "z": 44.93
+        },
+        "B6": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 116.5,
+            "y": 54.2,
+            "z": 44.93
+        },
+        "C6": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 116.5,
+            "y": 32.9,
+            "z": 44.93
+        },
+        "D6": {
+            "depth": 20,
+            "totalLiquidVolume": 7000,
+            "shape": "circular",
+            "diameter": 16.6,
+            "x": 116.5,
+            "y": 11.6,
+            "z": 44.93
+        }
+    },
+    "groups": [
+        {
+            "metadata": {
+                "wellBottomShape": "flat"
+            },
+            "wells": [
+                "A1",
+                "B1",
+                "C1",
+                "D1",
+                "A2",
+                "B2",
+                "C2",
+                "D2",
+                "A3",
+                "B3",
+                "C3",
+                "D3",
+                "A4",
+                "B4",
+                "C4",
+                "D4",
+                "A5",
+                "B5",
+                "C5",
+                "D5",
+                "A6",
+                "B6",
+                "C6",
+                "D6"
+            ]
+        }
+    ],
+    "parameters": {
+        "format": "irregular",
+        "quirks": [
+            "noLabwarePositionCheck"
+        ],
+        "isTiprack": false,
+        "isMagneticModuleCompatible": false,
+        "loadName": "pozzogroup_24_wellplate_7000ul"
+    },
+    "namespace": "custom_beta",
+    "version": 1,
+    "schemaVersion": 2,
+    "cornerOffsetFromSlot": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+    }
+}
