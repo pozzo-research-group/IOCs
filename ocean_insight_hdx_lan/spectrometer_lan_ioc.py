@@ -273,7 +273,7 @@ if __name__ == "__main__":
     args, caproto_args = parse_arguments()
 
     ioc_options, run_options = ioc_arg_parser(
-        argv=caproto_args,
+        argv=caproto_args,      # Must be caproto_args so caproto doesn't see --ip
         default_prefix="Spec:",
         desc="Spectrometer IOC",
     )
