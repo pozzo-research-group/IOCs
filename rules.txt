@@ -1,0 +1,18 @@
+•	Diameter for usxSyringe0 and usxSyringe1 must be set explicitly
+•	Pre run things:
+        o	Jubilee
+            	Home Jubilee
+            	Load the deck
+            	Load the tool
+        o	Measure blank
+        o	Inject the main solvent
+        o	Dark background and background on the spectrometer (making sure that the integration time is appropriate for saturation from 190 nm - 600 nm)
+        o	Background PL
+•	Parse through the csv file one row at a time, this will set the vol_fractions for syringes, residence time, n_residence_time, reactor_volume, temperature_heater (heater3) – do not set values for h2 or h1
+•	Set the setpoint of h3 heater according to csv. Run the temperature controller –once the temperature reaches within +-5 degrees celcius, start the usxSyringe0
+•	Measure usaxs
+•	Run pump usxSyringe1 with the same reactor_volume and fraction of s2 on usxSyringe1 will always be 1, while s1, s3, s4, s5 will always be 0 for 3 residence times
+•	saxs, waxs
+•	trigger UVVis with trigger_spectra PV for usxSpecUVVis and PL with single_Shot for usxSpecPL
+•	Run pump s Run pump usxSyringe1 with the same reactor_volume and fraction of s2 on usxSyringe1 will always be 1, while s1, s3, s4, s5 will always be 0 for 3 residence times
+•	Start collecting 1 mL sample depending on the residence times in a well, increment the well and remember the next well
