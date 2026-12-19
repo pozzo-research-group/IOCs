@@ -1,0 +1,6 @@
+﻿Run_number,t3_temperature,reactor_volume,residence_time,n_residence_times,fraction_s1,fraction_s2,fraction_s3,fraction_s4,fraction_s5
+1,250,493,300,4,0,0.35,0.45,0.2,0
+2,275,493,300,4,0,0.35,0.45,0.2,0
+3,300,493,300,4,0,0.35,0.45,0.2,0
+4,310,493,300,4,0,0.35,0.45,0.2,0
+5,330,493,300,4,0,0.35,0.45,0.2,0
