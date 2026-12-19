@@ -1,0 +1,34 @@
+deck = m.load_deck('lab_automation_deck.json')
+selector_valve = Valve.Valve.from_config(index=3, config_file='valve.json', path='../jubilee/science-jubilee/src/science_jubilee/tools/configs')
+m.load_tool(selector_valve)
+
+
+waste_container = m.load_labware('./agilent_1_reservoir_290ml.json', 5)
+plate_file = './pozzogroup_24_wellplate_7000ul.json'
+
+plate_slots = (0, 1, 2, 3, 4)
+
+plate_offsets = {
+    0: [(24.9, 69.2), (131.9, 69.2), (133, 5.2)],
+    1: [(165.9, 69.4), (271.9, 69.2),  (272.3, 5)],
+    2: [(24, 164.2), (130, 164.8), (130.3, 100.3)],
+    3: [(165.3, 165.3), (270.9, 165.4), (270.9, 101.4)],
+    4: [(22.9, 262.4), (129.9, 262.4), (130.2, 198.8)],
+}
+
+collection_plates = []
+
+for slot in plate_slots:
+    plate = m.load_labware(plate_file, slot)
+    plate.manual_offset(plate_offsets[slot])
+    collection_plates.append(plate)
+
+collection_well = tuple(
+    plate[well_index]
+    for plate in collection_plates
+    for well_index in range(24)
+)
+
+selector_valve.flushtubing(collection_time, waste_container[0])
+selector_valve.dispense(200, collection_well[0], time_s=round(collection_time))
+selector_valve.flushtubing(collection_time, waste_container[0])
